@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Privacy lock: this page is forbidden from making ANY network request. Your data never leaves this device. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#1757ac">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Ledger">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>My Ledger · Personal Money Manager</title>
+<style>
+:root{
+  --bg:#f4f5f7;--surface:#fff;--surface2:#f9f9fa;--text:#191919;--text2:#666;--text3:#8a8a8a;
+  --border:rgba(11,11,11,.10);--grid:#e7e7e7;--axis:#c2c2c2;
+  --brand:#1757ac;--brand-ink:#fff;--brand-soft:#e8f1fc;
+  --income:#257de0;--expense:#f47230;--balance:#6a4ce2;
+  --good:#006c10;--bad:#c4302b;--wash:rgba(11,11,11,.045);--warn:#fbb315;--crit:#dc3c3d;--warn-ink:#8a5200;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.04);
+  --r:14px;color-scheme:light;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+:root[data-theme=dark]{
+  --bg:#0b0b0b;--surface:#191919;--surface2:#202020;--text:#efefef;--text2:#9c9c9c;--text3:#7a7a7a;
+  --border:rgba(255,255,255,.10);--grid:#303030;--axis:#474747;
+  --brand:#338ced;--brand-ink:#0b0b0b;--brand-soft:#15253a;
+  --income:#338ced;--expense:#e76624;--balance:#9887ef;
+  --good:#53c556;--bad:#eb6263;--wash:rgba(255,255,255,.05);--warn:#fbb315;--crit:#dc3c3d;--warn-ink:#fbb315;--shadow:none;color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
+h1{font-size:22px}h2{font-size:17px}h3{font-size:14px}
+small,.muted{color:var(--text2)}
+[hidden]{display:none!important}
+
+/* Layout */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;padding:20px 14px;border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;gap:10px;align-items:center;padding:0 6px}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-weight:750}
+.brand b{display:block;font-size:15px}.brand small{font-size:12px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:10px;border:0;background:none;padding:9px 10px;border-radius:9px;cursor:pointer;color:var(--text2);text-align:left;font-weight:520}
+.nav button:hover{background:var(--wash);color:var(--text)}
+.nav button.active{background:var(--brand-soft);color:var(--brand)}
+.nav svg{width:18px;height:18px;flex:none}
+.side-foot{margin-top:auto;padding:12px;border-radius:12px;background:var(--surface2);border:1px solid var(--border);font-size:12px;color:var(--text2)}
+.side-foot b{color:var(--text);display:flex;align-items:center;gap:6px;font-size:12.5px;margin-bottom:4px}
+.side-foot button{margin-top:8px;width:100%}
+main{padding:28px clamp(16px,3vw,40px) 80px;max-width:1240px;width:100%;min-width:0}
+
+/* Headers & toolbars */
+.vh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.vh p{margin:4px 0 0;color:var(--text2)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+.monthnav{display:flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:3px}
+.monthnav input,.monthnav span{border:0;background:none;padding:5px 6px;font-weight:600;min-width:120px;text-align:center}
+.monthnav button{border:0;background:none;width:30px;height:30px;border-radius:7px;cursor:pointer;font-size:18px;color:var(--text2)}
+.monthnav button:hover{background:var(--wash);color:var(--text)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);padding:8px 14px;border-radius:9px;cursor:pointer;font-weight:560;white-space:nowrap}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;border-color:transparent}
+.btn.ghost:hover{background:var(--wash)}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:5px 10px;font-size:13px;border-radius:8px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.dot.income{background:var(--income)}.dot.expense{background:var(--expense)}.dot.balance{background:var(--balance)}
+.icon-btn{border:0;background:none;width:30px;height:30px;border-radius:8px;cursor:pointer;color:var(--text2);display:inline-grid;place-items:center}
+.icon-btn:hover{background:var(--wash);color:var(--text)}
+.icon-btn.del:hover{color:var(--bad)}
+.icon-btn svg{width:16px;height:16px}
+
+/* Cards & KPIs */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow);min-width:0}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.card-h p{margin:2px 0 0;font-size:12.5px;color:var(--text2)}
+.stack{display:grid;gap:16px}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+.grid2.even{grid-template-columns:1fr 1fr}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpis.six,.kpis.three{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);min-width:0}
+.kpi label{font-size:12px;color:var(--text2);font-weight:560;display:block}
+.kpi .v{font-size:20px;font-weight:680;margin:6px 0 2px;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v small{font-size:12px;font-weight:560;color:var(--text2);margin-right:3px}
+.kpi .s{font-size:12px;color:var(--text2)}
+.kpi.hero{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.kpi.hero label,.kpi.hero .s,.kpi.hero .v small{color:inherit;opacity:.85}
+.up{color:var(--good)}.down{color:var(--bad)}
+
+/* Horizontal bars */
+.hbars{display:grid;gap:10px}
+.hbar{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:12px;align-items:center;cursor:default;padding:2px 0}
+.hb-label{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb-track{height:10px;display:block}
+.hb-fill{display:block;height:10px;border-radius:0 4px 4px 0}
+.hb-fill.expense{background:var(--expense)}.hb-fill.income{background:var(--income)}
+.hb-val{font-size:13px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.hb-val small{display:inline-block;width:42px;margin-left:6px;color:var(--text2)}
+.hbar:hover .hb-fill{filter:brightness(1.1)}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto;margin:0 -20px;padding:0 20px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:var(--text2);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--wash)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.date{white-space:nowrap;color:var(--text2);font-variant-numeric:tabular-nums}
+td.act{white-space:nowrap;text-align:right;width:70px}
+.desc b{font-weight:560}.desc small{display:block;font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px;border-radius:99px;background:var(--wash);white-space:nowrap}
+.amt-in{color:var(--good);font-weight:600}.amt-out{font-weight:600}
+tfoot td{font-weight:650;border-top:1px solid var(--border);border-bottom:0}
+.badge{font-size:11px;padding:2px 7px;border-radius:99px;border:1px solid var(--border);color:var(--text2);margin-left:6px;white-space:nowrap}
+.badge.on{color:var(--good);border-color:currentColor}
+.clickrow{cursor:pointer}
+
+/* Recurring checklist */
+.checklist{display:grid;gap:6px}
+.ci{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;border:1px solid var(--border)}
+.ci .n{flex:1;min-width:0}.ci .n b{font-weight:560;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ci .n small{font-size:12px}
+.ci .a{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.ci.done{background:var(--wash)}
+.tick{color:var(--good);font-size:12px;font-weight:600;white-space:nowrap}
+
+/* Charts */
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart .grid{stroke:var(--grid);stroke-width:1}
+.chart .axis{stroke:var(--axis);stroke-width:1}
+.chart .tk{fill:var(--text2);font-size:13px;font-variant-numeric:tabular-nums}
+.chart .bar.income{fill:var(--income)}.chart .bar.expense{fill:var(--expense)}
+.chart .line{fill:none;stroke:var(--balance);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .pt{fill:var(--balance);stroke:var(--surface);stroke-width:2}
+.chart .hit{fill:transparent;cursor:crosshair}
+.chart .hit:hover{fill:var(--wash)}
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--text2);align-items:center}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:0 8px 24px rgba(0,0,0,.14);border-radius:10px;padding:8px 11px;font-size:12.5px;line-height:1.5;max-width:260px}
+#tip .tr{display:flex;align-items:center;gap:7px;justify-content:space-between}
+#tip .tr span{display:inline-flex;align-items:center;gap:6px;color:var(--text2)}
+#tip b{font-weight:650}
+
+/* Forms */
+label.f{display:grid;gap:5px;font-size:12.5px;font-weight:560;color:var(--text2)}
+input[type=text],input[type=number],input[type=date],input[type=month],input[type=password],input[type=search],select,textarea{
+  width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-size:14px;font-weight:450}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{font-weight:400;color:var(--text3)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--wash);padding:4px;border-radius:11px;gap:4px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;text-align:center;padding:8px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--text2)}
+.seg input:checked+span{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg input:focus-visible+span{outline:2px solid var(--brand)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.filters>*{width:auto}
+.filters input[type=search]{flex:1;min-width:180px}
+
+/* Dialogs */
+dialog{border:0;padding:0;border-radius:16px;background:var(--surface);color:var(--text);width:min(480px,calc(100vw - 24px));box-shadow:0 24px 64px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,12,16,.45);backdrop-filter:blur(2px)}
+.modal{display:grid;gap:14px;padding:20px 22px}
+.modal header{display:flex;justify-content:space-between;align-items:center}
+.modal footer{display:flex;gap:8px;align-items:center;margin-top:4px}
+.modal p{margin:0;color:var(--text2)}
+.err{color:var(--bad);font-size:13px;min-height:1em}
+
+/* Settings */
+.set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.set-grid .card{display:grid;gap:14px;align-content:start}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips .chip{padding:5px 6px 5px 11px;font-size:13px}
+.chips .chip button{border:0;background:none;cursor:pointer;color:var(--text3);width:20px;height:20px;border-radius:50%;line-height:1}
+.chips .chip button:hover{background:var(--wash);color:var(--bad)}
+.addrow{display:flex;gap:8px}
+.note{font-size:12.5px;color:var(--text2);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.banner{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;background:var(--brand-soft);color:var(--text);margin-bottom:16px;font-size:13px}
+.banner .spacer{flex:1}
+.empty{padding:26px 10px;text-align:center;color:var(--text2);font-size:13px}
+.insights{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.insights li{display:flex;gap:10px;align-items:baseline;font-size:13.5px}
+.insights li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brand);flex:none;transform:translateY(-2px)}
+
+/* Gate (welcome / lock) */
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px}
+.gate-card{width:min(460px,100%);background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:30px;box-shadow:var(--shadow);display:grid;gap:16px}
+.gate-card .logo{width:44px;height:44px;font-size:20px;border-radius:13px}
+.gate-card h1{font-size:24px}
+.gate-card p{margin:0;color:var(--text2)}
+.divider{display:flex;align-items:center;gap:10px;color:var(--text3);font-size:12px}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--border)}
+
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;transition:.2s;background:var(--text);color:var(--surface);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:560;z-index:60;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%)}
+
+/* Nav labels */
+.nav .sn{display:none}
+.mcat{display:none!important}
+/* Budgets */
+.brows{display:grid;gap:20px}
+.brow-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brow-h b{font-weight:600}
+.pbar{height:8px;background:var(--wash);border-radius:99px;overflow:hidden;margin:9px 0 6px}
+.pfill{display:block;height:100%;border-radius:99px;background:var(--brand)}
+.pfill.near{background:var(--warn)}.pfill.over{background:var(--crit)}
+.st{display:inline-flex;gap:5px;align-items:center;font-size:12px;font-weight:600;padding:2px 9px 2px 7px;border-radius:99px;border:1px solid var(--border);white-space:nowrap}
+.st svg{width:13px;height:13px}
+.st.ok{color:var(--good)}.st.near{color:var(--warn-ink)}.st.over{color:var(--bad)}
+.brow-f{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text2);gap:10px;flex-wrap:wrap}
+.num{font-variant-numeric:tabular-nums}
+.alerts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:11px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);margin-bottom:16px;font-size:13px}
+.alerts>b{margin-right:4px}
+.alerts .st{cursor:pointer}
+.bud-form{display:grid;gap:8px}
+.bud-row{display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center}
+.bud-row span small{display:block;color:var(--text3);font-size:11.5px}
+.hist td{font-size:12.5px}
+.hist .c-ok{color:var(--good)}.hist .c-near{color:var(--warn-ink)}.hist .c-over{color:var(--bad);font-weight:600}
+/* Import */
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.steps span{font-size:12.5px;padding:5px 11px;border-radius:99px;background:var(--wash);color:var(--text2);font-weight:560}
+.steps span.on{background:var(--brand);color:var(--brand-ink)}
+.steps span.done{color:var(--good)}
+.drop{border:2px dashed var(--border);border-radius:14px;padding:44px 20px;text-align:center;cursor:pointer;display:grid;gap:8px;justify-items:center;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--brand);background:var(--brand-soft)}
+.drop b{font-size:16px}
+.map-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.imp td select{padding:5px 8px;font-size:13px;width:auto;max-width:170px}
+.imp tr.off td{opacity:.45}
+.imp td.desc{max-width:340px}
+.flag{font-size:11px;padding:2px 7px;border-radius:99px;margin-left:6px;white-space:nowrap;border:1px solid currentColor}
+.flag.dup{color:var(--warn-ink)}.flag.rec{color:var(--good)}
+.preview td,.preview th{font-size:12px;padding:6px 8px;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.recon{display:grid;gap:6px;padding:14px 16px;border-radius:12px;border:1px solid var(--border);background:var(--surface2)}
+.sync-dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--text3)}
+.sync-dot.ok{background:var(--good)}.sync-dot.paused{background:var(--warn)}.sync-dot.error{background:var(--crit)}
+.rules{display:grid;gap:6px;max-height:240px;overflow:auto}
+.rule{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 8px;border-radius:8px;background:var(--wash)}
+.rule code{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.modal{max-height:88vh;overflow:auto}
+#toast.warn{background:var(--surface);color:var(--text);border:1px solid var(--border);border-left:4px solid var(--warn);box-shadow:0 10px 30px rgba(0,0,0,.18);max-width:min(520px,92vw);text-align:left}
+@media (max-width:1100px){.map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid2,.grid2.even{grid-template-columns:1fr}}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .vh .actions{width:100%}.monthnav input{min-width:0;flex:1}.monthnav{flex:1}
+  .kpi .v{font-size:17px}
+  .nav .ln{display:none}.nav .sn{display:inline}
+  .c-cat{display:none}.mcat{display:block!important;font-size:12px;color:var(--text2)}
+  td,th{padding:9px 6px}.desc small{font-size:11.5px}td.act{width:auto}
+  .bud-row{grid-template-columns:1fr 120px}.map-grid{grid-template-columns:1fr}
+  .side{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;z-index:20;flex-direction:row;padding:6px;border-right:0;border-top:1px solid var(--border)}
+  .brand,.side-foot{display:none}
+  .nav{flex-direction:row;width:100%;justify-content:space-around}
+  .nav button{flex-direction:column;gap:2px;font-size:11px;padding:6px 4px}
+  main{padding-bottom:110px}
+  .kpis,.kpis.six,.kpis.four,.kpis.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .icon-btn{width:26px}
+  .set-grid,.row2{grid-template-columns:1fr}
+  .hbar{grid-template-columns:90px 1fr auto}
+}
+@media print{
+  .side,.no-print,.actions,.banner,td.act,th.act{display:none!important}
+  .app{display:block}main{padding:0;max-width:none}
+  body{background:#fff}.card,.kpi{box-shadow:none;break-inside:avoid}
+}
+@media (forced-colors:active){.hb-fill,.chart .bar{forced-color-adjust:none}}
+</style>
+</head>
+<body>
+
+<div id="gate" class="gate" hidden><div class="gate-card" id="gateCard"></div></div>
+
+<div id="app" class="app" hidden>
+  <aside class="side">
+    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" width="60%" height="60%" fill="currentColor"><rect x="3" y="13" width="4.5" height="8" rx="1.2" opacity=".8"/><rect x="9.75" y="8.5" width="4.5" height="12.5" rx="1.2" opacity=".8"/><rect x="16.5" y="3.5" width="4.5" height="17.5" rx="1.2"/></svg></span><div><b>My Ledger</b><small id="who">Private money manager</small></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot" id="sideFoot"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<dialog id="dlg"></dialog>
+<dialog id="cdlg"></dialog>
+<div id="tip" hidden></div>
+<div id="toast"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<input type="file" id="mergeFile" accept=".json,application/json" hidden>
+<input type="file" id="stmtFile" accept=".csv,.txt,.xlsx,text/csv" hidden>
+
+<script>
+'use strict';
+/* ==========================================================================
+   My Ledger: a private, offline, single-file personal money manager.
+   - All data is stored in this browser's localStorage on this device only.
+   - Optional AES-256-GCM encryption (key derived from your passphrase with PBKDF2).
+   - The Content-Security-Policy above blocks every network request.
+   ========================================================================== */
+const KEY = 'myledger.vault.v1';
+const te = new TextEncoder(), td = new TextDecoder();
+const $ = (s, r = document) => r.querySelector(s);
+const MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MNL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const HAS_CRYPTO = !!(window.crypto && crypto.subtle);
+const HAS_FSA = 'showSaveFilePicker' in window && 'showOpenFilePicker' in window;
+const IS_WEB = /^https?:$/.test(location.protocol);
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+const IS_STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const APP_VERSION = '2.0';
+
+let state = null, cryptoKey = null, saltB = null, sessionPass = null;
+let imp = null;               // working state of a statement import
+let syncHandle = null, syncBusy = false, syncTimer = null, syncInfo = { st:'off', msg:'' };
+let installPrompt = null;
+const META_KEY = 'myledger.meta';
+let meta = {}; try { meta = JSON.parse(localStorage.getItem(META_KEY)||'{}'); } catch { meta = {}; }
+function saveMeta(){ try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch {} }
+function now(){ return Date.now(); }
+function ago(ts){ if(!ts) return 'never'; const s = (Date.now()-ts)/1000; if(s<60) return 'just now'; if(s<3600) return Math.floor(s/60)+' min ago'; if(s<86400) return Math.floor(s/3600)+' h ago'; return Math.floor(s/86400)+' d ago'; }
+let view = 'dashboard';
+let curMonth = ymOf(new Date()), curYear = new Date().getFullYear();
+let txFilter = { period: 'month', month: curMonth, year: curYear, type: 'all', cat: 'all', q: '' };
+
+/* ---------- helpers ---------- */
+function pad(n){ return String(n).padStart(2,'0'); }
+function ymOf(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1); }
+function todayISO(){ const d = new Date(); return ymOf(d) + '-' + pad(d.getDate()); }
+function addMonths(m,k){ let [y,mo] = m.split('-').map(Number); mo += k; while(mo>12){mo-=12;y++} while(mo<1){mo+=12;y--} return y+'-'+pad(mo); }
+function daysIn(m){ const [y,mo] = m.split('-').map(Number); return new Date(y,mo,0).getDate(); }
+function mLabel(m,long){ const [y,mo] = m.split('-').map(Number); return (long?MNL:MN)[mo-1] + ' ' + y; }
+function dLabel(d){ const [,mo,da] = d.split('-').map(Number); return pad(da) + ' ' + MN[mo-1]; }
+function uid(){ return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const NF = new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function money(v,{sign=false,cur=true}={}){ const s = v<0 ? '−' : (sign && v>0 ? '+' : ''); return s + (cur ? state.settings.currency + ' ' : '') + NF.format(Math.abs(v)); }
+function moneyKpi(v,{sign=false}={}){ const s = v<0 ? '−' : (sign && v>0 ? '+' : ''); return `<small>${esc(state.settings.currency)}</small>${s}${NF.format(Math.abs(v))}`; }
+function compact(v){ const a = Math.abs(v), s = v<0?'−':''; if(a>=1e6) return s+(a/1e6).toFixed(a>=1e7?0:1).replace(/\.0$/,'')+'M'; if(a>=1e3) return s+(a/1e3).toFixed(a>=1e4?0:1).replace(/\.0$/,'')+'K'; return s+Math.round(a); }
+function pct(v,t){ return t>0 ? Math.round(v/t*100) + '%' : ''; }
+function round2(n){ return Math.round(n*100)/100; }
+function toB64(buf){ const b = new Uint8Array(buf); let s=''; for(let i=0;i<b.length;i+=0x8000) s += String.fromCharCode.apply(null, b.subarray(i,i+0x8000)); return btoa(s); }
+function fromB64(s){ const bin = atob(s); const b = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i); return b; }
+function toast(msg, kind){ const t=$('#toast'); t.textContent=msg; t.className = 'show' + (kind ? ' '+kind : ''); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'), kind==='warn'?5200:2400); }
+function empty(msg, extra=''){ return `<div class="empty">${msg}${extra}</div>`; }
+
+const IC = {
+  dashboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+  transactions:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>',
+  recurring:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></svg>',
+  year:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+  budgets:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4"/></svg>',
+  upload:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 10"/></svg>',
+  near:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/></svg>',
+  over:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>',
+  sync:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
+};
+
+/* ---------- data model ---------- */
+function DEFAULT_STATE(){
+  return {
+    version: 1,
+    settings: { currency:'LKR', openingBalance:0, startMonth: ymOf(new Date()), theme:'system', owner:'' },
+    categories: {
+      income: ['Salary','Interest','Gift','Credit Transfer','Refund','Other Income'],
+      expense: ['Subscriptions','Mobile & Internet','AI Tools','Transport','Food & Dining','Groceries','Utilities','Shopping','Health','Bank Charges','Other']
+    },
+    transactions: [], recurring: [], budgets: [], rules: [], deleted: {}, importProfiles: {},
+    settingsUpdated: 0, catUpdated: 0, lastBackup: null
+  };
+}
+function normalize(d){
+  const b = DEFAULT_STATE();
+  return { ...b, ...d, settings:{...b.settings, ...(d.settings||{})}, categories:{...b.categories, ...(d.categories||{})},
+    transactions: (d.transactions||[]).filter(t=>t && t.date && t.type).map(t=>({...t, amount:+t.amount||0})), recurring: d.recurring||[],
+    budgets: d.budgets||[], rules: d.rules||[], deleted: d.deleted||{}, importProfiles: d.importProfiles||{} };
+}
+/* Every record carries an `updated` stamp and deletions leave a tombstone, so two devices can merge safely. */
+function tomb(id){ state.deleted[id] = now(); }
+function mergeStates(local, remote){
+  remote = normalize(remote);
+  const out = { ...local }, del = { ...remote.deleted };
+  for(const [k,v] of Object.entries(local.deleted||{})) del[k] = Math.max(v, del[k]||0);
+  out.deleted = del;
+  for(const key of ['transactions','recurring','budgets','rules']){
+    const m = new Map(); for(const x of local[key]) m.set(x.id, x);
+    for(const x of remote[key]){ const cur = m.get(x.id); if(!cur || (x.updated||0) > (cur.updated||0)) m.set(x.id, x); }
+    out[key] = [...m.values()].filter(x => !(del[x.id] >= (x.updated||0)));
+  }
+  if((remote.settingsUpdated||0) > (local.settingsUpdated||0)){ out.settings = { ...remote.settings, theme: local.settings.theme }; out.settingsUpdated = remote.settingsUpdated; }
+  if((remote.catUpdated||0) > (local.catUpdated||0)){ out.categories = remote.categories; out.catUpdated = remote.catUpdated; }
+  out.importProfiles = { ...remote.importProfiles, ...local.importProfiles };
+  out.lastBackup = Math.max(local.lastBackup||0, remote.lastBackup||0) || null;
+  return out;
+}
+
+/* ---------- storage & encryption ---------- */
+async function deriveKey(pass, salt){
+  const base = await crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:310000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function encryptState(obj, key, salt){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, te.encode(JSON.stringify(obj)));
+  return { app:'my-ledger', enc:true, salt:toB64(salt), iv:toB64(iv), ct:toB64(ct) };
+}
+async function decryptVault(v, key){
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:fromB64(v.iv)}, key, fromB64(v.ct));
+  return JSON.parse(td.decode(pt));
+}
+async function buildVault(){ return cryptoKey ? encryptState(state, cryptoKey, saltB) : { app:'my-ledger', enc:false, data:state }; }
+async function persist(){
+  try { localStorage.setItem(KEY, JSON.stringify(await buildVault())); }
+  catch(e){ toast('Could not save. Browser storage is blocked or full.'); console.error(e); }
+}
+async function commit(msg, kind){ await persist(); render(); if(msg) toast(msg, kind); scheduleSync(); }
+
+/* ---------- opening encrypted files (backups / sync files from other devices) ---------- */
+const keyCache = {};
+async function keyForSalt(saltStr){
+  if(saltB && cryptoKey && saltStr === toB64(saltB)) return cryptoKey;
+  if(keyCache[saltStr]) return keyCache[saltStr];
+  if(sessionPass) return (keyCache[saltStr] = await deriveKey(sessionPass, fromB64(saltStr)));
+  return null;
+}
+async function openVault(v, interactive){
+  if(!v || typeof v !== 'object') throw new Error('Not a My Ledger file');
+  if(!v.enc) return v.data || v;
+  if(!HAS_CRYPTO) throw new Error('This browser cannot decrypt files');
+  const k = await keyForSalt(v.salt);
+  if(k){ try { return await decryptVault(v, k); } catch { delete keyCache[v.salt]; } }
+  if(!interactive) return null;
+  const p = await askPass('Encrypted file', 'This file was locked with a different passphrase. Enter that passphrase to open it.');
+  if(p === null) return null;
+  try { const k2 = await deriveKey(p, fromB64(v.salt)); const d = await decryptVault(v, k2); keyCache[v.salt] = k2; return d; }
+  catch { toast('Wrong passphrase for this file.', 'warn'); return null; }
+}
+
+/* ---------- sync: an encrypted file in a folder YOU choose (iCloud Drive, Google Drive, OneDrive, USB) ---------- */
+function idb(mode, fn){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('myledger', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onerror = () => rej(r.error);
+    r.onsuccess = () => { const tx = r.result.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => { res(q && q.result); r.result.close(); }; tx.onerror = () => rej(tx.error); };
+  });
+}
+const idbGet = k => idb('readonly', s => s.get(k)), idbSet = (k,v) => idb('readwrite', s => s.put(v,k)), idbDel = k => idb('readwrite', s => s.delete(k));
+function setSync(st, msg=''){ syncInfo = { st, msg }; renderSide(); }
+async function syncNow(interactive){
+  if(!syncHandle || syncBusy || !cryptoKey) return;
+  syncBusy = true; setSync('syncing');
+  try {
+    let perm = await syncHandle.queryPermission({mode:'readwrite'});
+    if(perm !== 'granted' && interactive) perm = await syncHandle.requestPermission({mode:'readwrite'});
+    if(perm !== 'granted'){ setSync('paused', 'Click Sync now to resume'); return; }
+    const before = JSON.stringify(state);
+    const text = await (await syncHandle.getFile()).text();
+    if(text.trim()){
+      let v; try { v = JSON.parse(text); } catch { throw new Error('the sync file is damaged or not a My Ledger file'); }
+      const remote = await openVault(v, interactive);
+      if(remote === null){ setSync('paused', 'Passphrase needed'); return; }
+      state = mergeStates(state, remote);
+    }
+    await persist();
+    const w = await syncHandle.createWritable(); await w.write(JSON.stringify(await buildVault())); await w.close();
+    meta.lastSync = now(); meta.syncName = syncHandle.name; saveMeta(); setSync('ok');
+    if(JSON.stringify(state) !== before || interactive) render();
+    if(interactive) toast('Synced with ' + syncHandle.name);
+  } catch(e){ console.error(e); setSync('error', e.message); if(interactive) toast('Sync failed: ' + e.message, 'warn'); }
+  finally { syncBusy = false; }
+}
+function scheduleSync(){ if(!syncHandle || !cryptoKey) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 1200); }
+async function linkSync(create){
+  if(!cryptoKey){ toast('Set a passphrase first. Sync files are always encrypted.', 'warn'); return; }
+  const types = [{ description:'My Ledger sync file', accept:{'application/json':['.json']} }];
+  try {
+    const h = create ? await showSaveFilePicker({ suggestedName:'my-ledger-sync.json', types }) : (await showOpenFilePicker({ types }))[0];
+    syncHandle = h; await idbSet('syncHandle', h); await syncNow(true);
+  } catch(e){ if(e.name !== 'AbortError') toast('Could not link the file: ' + e.message, 'warn'); }
+}
+async function unlinkSync(){ syncHandle = null; try { await idbDel('syncHandle'); } catch {} delete meta.lastSync; delete meta.syncName; saveMeta(); setSync('off'); render(); toast('Sync file unlinked'); }
+async function shareOrDownload(name, text, mime){
+  const file = new File([text], name, { type:mime });
+  if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files:[file] })){
+    try { await navigator.share({ files:[file], title:name }); return true; } catch(e){ if(e.name === 'AbortError') return false; }
+  }
+  download(name, text, mime); return true;
+}
+async function exportSyncFile(){
+  if(!cryptoKey){ toast('Set a passphrase first. Sync files are always encrypted.', 'warn'); return; }
+  if(await shareOrDownload('my-ledger-sync.json', JSON.stringify(await buildVault()), 'application/json')){ meta.lastSync = now(); saveMeta(); renderSide(); toast('Sync file exported. Save it to the same cloud folder each time.'); }
+}
+async function mergeFromFile(file){
+  if(!file) return; $('#mergeFile').value = '';
+  let v; try { v = JSON.parse(await file.text()); } catch { toast('That file is not a My Ledger file.', 'warn'); return; }
+  let data; try { data = await openVault(v, true); } catch(e){ toast(e.message, 'warn'); return; }
+  if(!data) return;
+  if(!Array.isArray(data.transactions)){ toast('That file is not a My Ledger file.', 'warn'); return; }
+  const n0 = state.transactions.length;
+  state = mergeStates(state, data); meta.lastSync = now(); saveMeta();
+  const d = state.transactions.length - n0;
+  commit(`Merged. ${d>0?d+' new transactions':d<0?Math.abs(d)+' removed':'No new transactions'}, ${state.transactions.length} in total.`);
+}
+
+/* ---------- calculations ---------- */
+function netMap(){ const m = {}; for(const t of state.transactions){ const k=t.date.slice(0,7); m[k]=(m[k]||0)+(t.type==='income'?t.amount:-t.amount); } return m; }
+/* Balance brought forward = opening balance (as at start of startMonth) rolled forward/back by every month's net flow */
+function bbfOf(month, nm = netMap()){
+  const s = state.settings; let b = +s.openingBalance || 0;
+  for(const k in nm){ if(k>=s.startMonth && k<month) b += nm[k]; else if(k<s.startMonth && k>=month) b -= nm[k]; }
+  return round2(b);
+}
+const byDateDesc = (a,b) => b.date.localeCompare(a.date) || (b.created||0)-(a.created||0);
+function txOfMonth(m){ return state.transactions.filter(t=>t.date.startsWith(m)).sort(byDateDesc); }
+function totals(list){ let inc=0, exp=0; for(const t of list) t.type==='income' ? inc+=t.amount : exp+=t.amount; return {inc:round2(inc), exp:round2(exp), net:round2(inc-exp)}; }
+function byCat(list, type){ const m={}; for(const t of list) if(t.type===type) m[t.category]=(m[t.category]||0)+t.amount; return Object.entries(m).sort((a,b)=>b[1]-a[1]); }
+function recDone(r, m){ return state.transactions.find(t=>t.recurringId===r.id && t.date.startsWith(m)); }
+function recDate(r, m){ return m + '-' + pad(Math.min(+r.day||1, daysIn(m))); }
+function addRecTx(r, m){ state.transactions.push({ id:uid(), date:recDate(r,m), type:r.type, category:r.category, desc:r.name, amount:+r.amount, note:'', recurringId:r.id, created:now(), updated:now() }); }
+
+/* ---------- charts (hand-drawn SVG; no external libraries) ---------- */
+function niceTicks(min, max, n=4){
+  if(min===max){ max = min + 1; }
+  const step0 = (max-min)/n, mag = Math.pow(10, Math.floor(Math.log10(step0))), e = step0/mag;
+  const step = (e>=7.5?10:e>=3.5?5:e>=1.5?2:1)*mag;
+  const lo = Math.floor(min/step)*step, hi = Math.ceil(max/step)*step, t=[];
+  for(let v=lo; v<=hi+step/2; v+=step) t.push(+v.toFixed(6));
+  return t;
+}
+function barPath(x, yTop, w, h){
+  const r = Math.min(4, h, w/2);
+  return `M${x},${yTop+h}V${yTop+r}Q${x},${yTop} ${x+r},${yTop}H${x+w-r}Q${x+w},${yTop} ${x+w},${yTop+r}V${yTop+h}Z`;
+}
+function tipRows(title, rows){ return `<b>${esc(title)}</b>` + rows.map(([cls,name,val])=>`<div class="tr"><span>${cls?`<i class="dot ${cls}"></i>`:''}${esc(name)}</span><b>${esc(val)}</b></div>`).join(''); }
+function groupedBars(labels, series, titles){
+  const W=720, H=250, ml=48, mr=8, mt=10, mb=26, pw=W-ml-mr, ph=H-mt-mb;
+  const maxV = Math.max(0, ...series.flatMap(s=>s.values));
+  const ticks = niceTicks(0, maxV||1, 4), top = ticks[ticks.length-1];
+  const y = v => mt + ph - (v/top)*ph;
+  const n = labels.length, band = pw/n, gap = 2;
+  const bw = Math.max(4, Math.min(22, (band*0.72 - gap*(series.length-1))/series.length));
+  let g = '';
+  ticks.forEach(t => { g += `<line class="grid" x1="${ml}" x2="${W-mr}" y1="${y(t)}" y2="${y(t)}"/><text class="tk" x="${ml-8}" y="${y(t)}" text-anchor="end" dy=".32em">${compact(t)}</text>`; });
+  let hits = '';
+  labels.forEach((l,i) => {
+    const cx = ml + band*i + band/2, gw = bw*series.length + gap*(series.length-1); let x = cx - gw/2;
+    series.forEach(s => { const v = s.values[i]; if(v>0) g += `<path class="bar ${s.cls}" d="${barPath(x, y(v), bw, y(0)-y(v))}"/>`; x += bw + gap; });
+    g += `<text class="tk" x="${cx}" y="${H-6}" text-anchor="middle">${l}</text>`;
+    hits += `<rect class="hit" x="${ml+band*i}" y="${mt}" width="${band}" height="${ph}" rx="6" data-tip="${esc(tipRows(titles[i], series.map(s=>[s.cls, s.name, money(s.values[i])])))}"/>`;
+  });
+  g += `<line class="axis" x1="${ml}" x2="${W-mr}" y1="${y(0)}" y2="${y(0)}"/>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(series.map(s=>s.name).join(' vs ')+' by month')}">${g}${hits}</svg>`;
+}
+function lineChart(labels, values, titles, name){
+  const W=720, H=220, ml=48, mr=12, mt=12, mb=26, pw=W-ml-mr, ph=H-mt-mb;
+  const mn = Math.min(...values), mx = Math.max(...values), pad0 = (mx-mn)*0.08 || Math.abs(mx)*0.05 || 1;
+  const ticks = niceTicks(mn-pad0, mx+pad0, 4), lo = ticks[0], hi = ticks[ticks.length-1];
+  const y = v => mt + ph - ((v-lo)/(hi-lo))*ph;
+  const n = labels.length, band = pw/n, x = i => ml + band*i + band/2;
+  let g = '';
+  ticks.forEach(t => { g += `<line class="${t===0?'axis':'grid'}" x1="${ml}" x2="${W-mr}" y1="${y(t)}" y2="${y(t)}"/><text class="tk" x="${ml-8}" y="${y(t)}" text-anchor="end" dy=".32em">${compact(t)}</text>`; });
+  g += `<path class="line" d="${values.map((v,i)=>(i?'L':'M')+x(i)+','+y(v)).join('')}"/>`;
+  values.forEach((v,i) => { g += `<circle class="pt" cx="${x(i)}" cy="${y(v)}" r="5"/><text class="tk" x="${x(i)}" y="${H-6}" text-anchor="middle">${labels[i]}</text>`; });
+  values.forEach((v,i) => { g += `<rect class="hit" x="${ml+band*i}" y="${mt}" width="${band}" height="${ph}" rx="6" data-tip="${esc(tipRows(titles[i], [['balance', name, money(v)]]))}"/>`; });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(name)} by month">${g}</svg>`;
+}
+function hbars(entries, kind, total, limit=8){
+  if(!entries.length) return empty(kind==='expense' ? 'No expenses recorded for this period.' : 'No income recorded for this period.');
+  if(entries.length > limit){ const rest = entries.slice(limit-1).reduce((a,[,v])=>a+v,0); entries = entries.slice(0,limit-1).concat([['All other', rest]]); }
+  const max = Math.max(...entries.map(e=>e[1]));
+  return `<div class="hbars">${entries.map(([c,v]) => `<div class="hbar" data-tip="${esc(tipRows(c, [[kind, kind==='expense'?'Spent':'Received', money(v)], ['', 'Share', pct(v,total)]]))}"><span class="hb-label">${esc(c)}</span><span class="hb-track"><span class="hb-fill ${kind}" style="width:${Math.max(1.5, v/max*100)}%"></span></span><span class="hb-val">${NF.format(v)}<small>${pct(v,total)}</small></span></div>`).join('')}</div>`;
+}
+
+/* ---------- shared UI pieces ---------- */
+function kpi(label, value, sub, cls=''){ return `<div class="kpi ${cls}"><label>${label}</label><div class="v">${value}</div><div class="s">${sub}</div></div>`; }
+function deltaTxt(cur, prev, upIsGood){
+  if(!prev) return '';
+  const d = (cur-prev)/prev*100; if(!isFinite(d) || Math.abs(d)<0.5) return ' · flat vs last month';
+  const good = upIsGood ? d>0 : d<0;
+  return ` · <span class="${good?'up':'down'}">${d>0?'▲':'▼'} ${Math.abs(d).toFixed(0)}%</span> vs last month`;
+}
+function txTable(list, {showFoot=false}={}){
+  if(!list.length) return empty('No transactions here yet. Use <b>+ Income</b> or <b>+ Expense</b> to add one.');
+  const T = totals(list);
+  return `<div class="tbl-wrap"><table>
+    <thead><tr><th>Date</th><th>Description</th><th class="c-cat">Category</th><th class="num">Amount (${esc(state.settings.currency)})</th><th class="act"></th></tr></thead>
+    <tbody>${list.map(t => `<tr>
+      <td class="date">${dLabel(t.date)}${t.date.slice(0,4)!==String(new Date().getFullYear())?' '+t.date.slice(0,4):''}</td>
+      <td class="desc"><b>${esc(t.desc || t.category)}</b>${t.recurringId?'<span class="badge">Recurring</span>':''}<small class="mcat"><i class="dot ${t.type}"></i> ${esc(t.category)}</small>${t.note?`<small>${esc(t.note)}</small>`:''}</td>
+      <td class="c-cat"><span class="chip"><i class="dot ${t.type}"></i>${esc(t.category)}</span></td>
+      <td class="num ${t.type==='income'?'amt-in':'amt-out'}">${t.type==='income'?'+':'−'}${NF.format(t.amount)}</td>
+      <td class="act"><button class="icon-btn" data-act="edit-tx" data-id="${t.id}" aria-label="Edit">${IC.edit}</button><button class="icon-btn del" data-act="del-tx" data-id="${t.id}" aria-label="Delete">${IC.del}</button></td>
+    </tr>`).join('')}</tbody>
+    ${showFoot ? `<tfoot><tr><td colspan="2">${list.length} transactions · In ${NF.format(T.inc)} · Out ${NF.format(T.exp)}</td><td class="c-cat"></td><td class="num ${T.net>=0?'up':'down'}">${T.net>=0?'+':'−'}${NF.format(Math.abs(T.net))}</td><td></td></tr></tfoot>` : ''}
+  </table></div>`;
+}
+
+/* ---------- views ---------- */
+function vDashboard(){
+  const m = curMonth, nm = netMap(), list = txOfMonth(m), T = totals(list), b = bbfOf(m, nm), close = round2(b + T.net);
+  const P = totals(txOfMonth(addMonths(m,-1)));
+  const nIn = list.filter(t=>t.type==='income').length, nOut = list.length - nIn;
+  const owner = state.settings.owner ? esc(state.settings.owner.split(' ')[0]) : '';
+  const days = state.lastBackup ? (Date.now()-state.lastBackup)/864e5 : Infinity;
+  const banner = state.transactions.length && days > 30 ? `<div class="banner no-print">${IC.shield}<span>Your data lives only in this browser on this device. ${state.lastBackup?`Last backup was ${Math.floor(days)} days ago.`:'You have not made a backup yet.'}</span><span class="spacer"></span><button class="btn sm" data-act="export-json">Back up now</button></div>` : '';
+  return `
+  <div class="vh">
+    <div><h1>${owner?`Hi ${owner}, here's `:''}${mLabel(m,true)}${owner?'':' overview'}</h1><p>Your monthly position, from balance brought forward to closing balance.</p></div>
+    <div class="actions">
+      <div class="monthnav"><button data-act="prev-month" aria-label="Previous month">‹</button><input type="month" id="monthPick" value="${m}" aria-label="Month"><button data-act="next-month" aria-label="Next month">›</button></div>
+      ${m!==ymOf(new Date())?'<button class="btn ghost" data-act="this-month">This month</button>':''}
+      <button class="btn" data-act="go" data-view="import">${IC.upload} Import</button>
+      <button class="btn" data-act="add-income"><i class="dot income"></i>Income</button>
+      <button class="btn primary" data-act="add-expense">+ Expense</button>
+    </div>
+  </div>
+  ${banner}
+  ${(() => { const al = budgetAlerts(m); return al.length ? `<div class="alerts"><b>Budget alerts</b>${al.map(x => `<span class="st ${x.p>1?'over':'near'}" data-act="go" data-view="budgets">${IC[x.p>1?'over':'near']}${esc(x.b.category)} ${Math.round(x.p*100)}%</span>`).join('')}<span class="spacer"></span><button class="btn sm ghost" data-act="go" data-view="budgets">View budgets</button></div>` : ''; })()}
+  <div class="kpis">
+    ${kpi('Balance B/F', moneyKpi(b), `Brought forward from ${mLabel(addMonths(m,-1))}`)}
+    ${kpi('Income', moneyKpi(T.inc), `${nIn} credit${nIn===1?'':'s'}${deltaTxt(T.inc,P.inc,true)}`)}
+    ${kpi('Expenses', moneyKpi(T.exp), `${nOut} debit${nOut===1?'':'s'}${deltaTxt(T.exp,P.exp,false)}`)}
+    ${kpi('Net cash flow', `<span class="${T.net>=0?'up':'down'}">${moneyKpi(T.net,{sign:true})}</span>`, T.net>=0 ? `<span class="up">▲ Surplus</span>${T.inc?` · saved ${pct(T.net,T.inc)} of income`:''}` : '<span class="down">▼ Deficit</span> · spent more than earned')}
+    ${kpi('Closing balance', moneyKpi(close), `Carried forward to ${mLabel(addMonths(m,1))}`, 'hero')}
+  </div>
+  <div class="grid2" style="margin-bottom:16px">
+    <section class="card"><div class="card-h"><div><h3>Where the money went</h3><p>Expenses by category · ${esc(state.settings.currency)}</p></div></div>${hbars(byCat(list,'expense'),'expense',T.exp)}</section>
+    <section class="card">${recChecklist(m)}</section>
+  </div>
+  <section class="card"><div class="card-h"><div><h3>Transactions in ${mLabel(m,true)}</h3><p>Click the pencil to update or the bin to delete.</p></div></div>${txTable(list,{showFoot:true})}</section>`;
+}
+function recChecklist(m){
+  const items = state.recurring.filter(r=>r.active);
+  const head = (n) => `<div class="card-h"><div><h3>Recurring this month</h3><p>Salary, Netflix, Mobitel and other fixed items</p></div>${n?`<button class="btn sm" data-act="rec-add-all">Add all pending (${n})</button>`:''}</div>`;
+  if(!items.length) return head(0) + empty('No recurring items yet.', '<br><br><button class="btn sm" data-act="go" data-view="recurring">Set up recurring items</button>');
+  const pending = items.filter(r=>!recDone(r,m)).length;
+  return head(pending) + `<div class="checklist">${items.map(r => { const d = recDone(r,m); return `
+    <div class="ci ${d?'done':''}"><i class="dot ${r.type}"></i><div class="n"><b>${esc(r.name)}</b><small>${esc(r.category)} · due on day ${r.day}</small></div>
+    <span class="a">${r.type==='income'?'+':'−'}${NF.format(r.amount)}</span>
+    ${d ? `<span class="tick">✓ ${dLabel(d.date)}</span>` : `<button class="btn sm" data-act="rec-add" data-id="${r.id}">Add</button>`}</div>`; }).join('')}</div>`;
+}
+
+function filteredTx(){
+  const f = txFilter, q = f.q.trim().toLowerCase();
+  return state.transactions.filter(t =>
+    (f.period==='all' || (f.period==='month' ? t.date.startsWith(f.month) : t.date.startsWith(f.year+'-'))) &&
+    (f.type==='all' || t.type===f.type) && (f.cat==='all' || t.category===f.cat) &&
+    (!q || (t.desc+' '+t.note+' '+t.category).toLowerCase().includes(q))
+  ).sort(byDateDesc);
+}
+function vTransactions(){
+  const f = txFilter, cats = f.type==='all' ? [...state.categories.income, ...state.categories.expense] : state.categories[f.type];
+  const years = [...new Set([new Date().getFullYear(), ...state.transactions.map(t=>+t.date.slice(0,4))])].sort((a,b)=>b-a);
+  return `
+  <div class="vh"><div><h1>Transactions</h1><p>Create, update and delete every credit and debit in your bank account.</p></div>
+    <div class="actions"><button class="btn" data-act="export-csv">Export CSV</button><button class="btn" data-act="go" data-view="import">${IC.upload} Import statement</button><button class="btn" data-act="add-income"><i class="dot income"></i>Income</button><button class="btn primary" data-act="add-expense">+ Expense</button></div></div>
+  <section class="card">
+    <div class="filters">
+      <select data-filter="period" aria-label="Period"><option value="month" ${f.period==='month'?'selected':''}>Month</option><option value="year" ${f.period==='year'?'selected':''}>Year</option><option value="all" ${f.period==='all'?'selected':''}>All time</option></select>
+      ${f.period==='month' ? `<input type="month" data-filter="month" value="${f.month}" aria-label="Month">` : f.period==='year' ? `<select data-filter="year" aria-label="Year">${years.map(y=>`<option ${y===f.year?'selected':''}>${y}</option>`).join('')}</select>` : ''}
+      <select data-filter="type" aria-label="Type"><option value="all">All types</option><option value="income" ${f.type==='income'?'selected':''}>Income</option><option value="expense" ${f.type==='expense'?'selected':''}>Expenses</option></select>
+      <select data-filter="cat" aria-label="Category"><option value="all">All categories</option>${cats.map(c=>`<option ${c===f.cat?'selected':''}>${esc(c)}</option>`).join('')}</select>
+      <input type="search" data-filter="q" placeholder="Search description or note…" value="${esc(f.q)}" aria-label="Search">
+    </div>
+    <div id="txResults">${txTable(filteredTx(),{showFoot:true})}</div>
+  </section>`;
+}
+
+function vRecurring(){
+  const rs = state.recurring, act = rs.filter(r=>r.active);
+  const ri = act.filter(r=>r.type==='income').reduce((a,r)=>a+ +r.amount,0), re = act.filter(r=>r.type==='expense').reduce((a,r)=>a+ +r.amount,0);
+  return `
+  <div class="vh"><div><h1>Recurring items</h1><p>Fixed monthly items such as your salary, Netflix and Mobitel package. Add them to any month in one click from the Overview.</p></div>
+    <div class="actions"><button class="btn primary" data-act="rec-new">+ New recurring item</button></div></div>
+  <div class="kpis three">
+    ${kpi('Fixed monthly income', moneyKpi(ri), `${act.filter(r=>r.type==='income').length} active items`)}
+    ${kpi('Fixed monthly bills', moneyKpi(re), `${act.filter(r=>r.type==='expense').length} active items · ${NF.format(re*12)} a year`)}
+    ${kpi('Left after fixed bills', moneyKpi(ri-re), ri ? `${pct(ri-re,ri)} of fixed income is free to plan` : 'Add your salary to see this')}
+  </div>
+  <section class="card">${!rs.length ? empty('Nothing here yet. Add your salary, Netflix, Mobitel package and other monthly items.') : `
+    <div class="tbl-wrap"><table><thead><tr><th>Item</th><th>Category</th><th>Day</th><th class="num">Amount (${esc(state.settings.currency)})</th><th>Status</th><th class="act"></th></tr></thead><tbody>
+    ${rs.map(r=>`<tr><td class="desc"><b>${esc(r.name)}</b></td><td><span class="chip"><i class="dot ${r.type}"></i>${esc(r.category)}</span></td><td>Day ${r.day}</td>
+      <td class="num ${r.type==='income'?'amt-in':'amt-out'}">${r.type==='income'?'+':'−'}${NF.format(r.amount)}</td>
+      <td><button class="btn sm ghost" data-act="rec-toggle" data-id="${r.id}">${r.active?'<span class="badge on">Active</span>':'<span class="badge">Paused</span>'}</button></td>
+      <td class="act"><button class="icon-btn" data-act="rec-edit" data-id="${r.id}" aria-label="Edit">${IC.edit}</button><button class="icon-btn del" data-act="rec-del" data-id="${r.id}" aria-label="Delete">${IC.del}</button></td></tr>`).join('')}
+    </tbody></table></div>`}
+  </section>
+  <p class="muted" style="font-size:12.5px;margin-top:12px">Tip: one-off items like an Uber ride or a single month of Claude or ChatGPT go in as normal transactions, not here.</p>`;
+}
+
+function vYear(){
+  const y = curYear, nowM = ymOf(new Date()), nm = netMap(), isCur = y === new Date().getFullYear();
+  const months = Array.from({length:12},(_,i)=>y+'-'+pad(i+1)).filter(m=>m<=nowM);
+  const head = `<div class="vh"><div><h1>${isCur?'Year to date':'Year in review'} · ${y}</h1><p>End of year analysis: cash flow, balance trend, spending patterns and a monthly statement.</p></div>
+    <div class="actions"><div class="monthnav"><button data-act="prev-year" aria-label="Previous year">‹</button><span>${y}</span><button data-act="next-year" aria-label="Next year">›</button></div>
+    <button class="btn" data-act="export-csv" data-scope="year">Export CSV</button><button class="btn" data-act="print">Print / Save PDF</button></div></div>`;
+  if(!months.length) return head + `<section class="card">${empty('This year has not started yet.')}</section>`;
+  const rows = months.map(m => { const L = txOfMonth(m), T = totals(L), b = bbfOf(m,nm); return {m, n:L.length, ...T, b, close:round2(b+T.net)}; });
+  const yl = state.transactions.filter(t=>t.date.startsWith(y+'-')), Y = totals(yl);
+  if(!yl.length) return head + `<section class="card">${empty('No transactions recorded in '+y+'.')}</section>`;
+  const open = rows[0].b, close = rows[rows.length-1].close, rate = Y.inc>0 ? Y.net/Y.inc : 0;
+  const expC = byCat(yl,'expense'), incC = byCat(yl,'income');
+  const active = rows.filter(r=>r.n>0), avgExp = Y.exp/Math.max(1,active.length);
+  const maxExp = active.reduce((a,r)=>r.exp>a.exp?r:a, active[0]), best = active.reduce((a,r)=>r.net>a.net?r:a, active[0]), worst = active.reduce((a,r)=>r.net<a.net?r:a, active[0]);
+  const subs = yl.filter(t=>t.type==='expense' && (t.recurringId || /subscri|ai tool|mobile|internet/i.test(t.category)));
+  const subT = subs.reduce((a,t)=>a+t.amount,0);
+  const top5 = yl.filter(t=>t.type==='expense').sort((a,b)=>b.amount-a.amount).slice(0,5);
+  const labels = rows.map(r=>MN[+r.m.slice(5)-1]), titles = rows.map(r=>mLabel(r.m,true));
+  const insights = [
+    `You ${Y.net>=0?'grew':'drew down'} your balance by <b>${money(Math.abs(Y.net))}</b>, from ${money(open)} to ${money(close)}.`,
+    Y.inc>0 ? `Savings rate: <b>${(rate*100).toFixed(1)}%</b> of everything that came in stayed in the bank.` : '',
+    `Average monthly spend: <b>${money(avgExp)}</b> across ${active.length} active month${active.length===1?'':'s'}.`,
+    expC.length ? `Top spending category: <b>${esc(expC[0][0])}</b> at ${money(expC[0][1])} (${pct(expC[0][1],Y.exp)} of all spending).` : '',
+    maxExp && maxExp.exp>0 ? `Highest spending month: <b>${mLabel(maxExp.m,true)}</b> (${money(maxExp.exp)}).` : '',
+    best ? `Best saving month: <b>${mLabel(best.m,true)}</b> (${money(best.net,{sign:true})})${worst && worst.net<0?`; toughest was ${mLabel(worst.m,true)} (${money(worst.net,{sign:true})})`:''}.` : '',
+    subT>0 ? `Subscriptions and recurring bills cost <b>${money(subT)}</b> this year (${pct(subT,Y.exp)} of spending).` : '',
+    (() => { const bs = state.budgets.filter(b=>b.amount>0); if(!bs.length) return ''; let ok = 0, n = 0, worstC = {}; for(const r of active){ const sp = spentBy(r.m); for(const b of bs){ n++; if((sp[b.category]||0) <= b.amount) ok++; else worstC[b.category] = (worstC[b.category]||0) + 1; } }
+      const w = Object.entries(worstC).sort((a,b)=>b[1]-a[1])[0]; return `Budgets: you stayed within the limit <b>${ok} of ${n}</b> times (category × month)${w?`; ${esc(w[0])} went over most often (${w[1]} month${w[1]===1?'':'s'})`:''}.`; })()
+  ].filter(Boolean);
+  return head + `
+  <div class="kpis six">
+    ${kpi('Opening B/F', moneyKpi(open), `As at 1 Jan ${y}`)}
+    ${kpi('Total income', moneyKpi(Y.inc), `${yl.filter(t=>t.type==='income').length} credits`)}
+    ${kpi('Total expenses', moneyKpi(Y.exp), `${yl.filter(t=>t.type==='expense').length} debits`)}
+    ${kpi('Net saved', `<span class="${Y.net>=0?'up':'down'}">${moneyKpi(Y.net,{sign:true})}</span>`, Y.net>=0?'<span class="up">▲ Surplus</span>':'<span class="down">▼ Deficit</span>')}
+    ${kpi('Savings rate', (rate*100).toFixed(1)+'%', 'Net saved ÷ income')}
+    ${kpi(isCur?'Current balance':'Closing C/F', moneyKpi(close), isCur?`End of ${mLabel(months[months.length-1])}`:`Carried to ${y+1}`, 'hero')}
+  </div>
+  <div class="grid2 even" style="margin-bottom:16px">
+    <section class="card"><div class="card-h"><div><h3>Income vs expenses</h3><p>Monthly · ${esc(state.settings.currency)}</p></div><div class="legend"><span><i class="dot income"></i>Income</span><span><i class="dot expense"></i>Expenses</span></div></div>
+      ${groupedBars(labels, [{name:'Income',cls:'income',values:rows.map(r=>r.inc)},{name:'Expenses',cls:'expense',values:rows.map(r=>r.exp)}], titles)}</section>
+    <section class="card"><div class="card-h"><div><h3>Month-end balance</h3><p>Closing balance carried forward each month · ${esc(state.settings.currency)}</p></div></div>
+      ${lineChart(labels, rows.map(r=>r.close), titles, 'Closing balance')}</section>
+  </div>
+  <div class="grid2 even" style="margin-bottom:16px">
+    <section class="card"><div class="card-h"><div><h3>Spending by category</h3><p>Full year · ${esc(state.settings.currency)}</p></div></div>${hbars(expC,'expense',Y.exp)}</section>
+    <section class="card"><div class="card-h"><div><h3>Income sources</h3><p>Full year · ${esc(state.settings.currency)}</p></div></div>${hbars(incC,'income',Y.inc)}</section>
+  </div>
+  <div class="grid2" style="margin-bottom:16px">
+    <section class="card"><div class="card-h"><h3>Key insights</h3></div><ul class="insights">${insights.map(i=>`<li><span>${i}</span></li>`).join('')}</ul></section>
+    <section class="card"><div class="card-h"><h3>Five biggest expenses</h3></div>${top5.length?`<div class="tbl-wrap"><table><tbody>${top5.map(t=>`<tr><td class="date">${dLabel(t.date)}</td><td class="desc"><b>${esc(t.desc||t.category)}</b><small>${esc(t.category)}</small></td><td class="num amt-out">${NF.format(t.amount)}</td></tr>`).join('')}</tbody></table></div>`:empty('No expenses.')}</section>
+  </div>
+  <section class="card"><div class="card-h"><div><h3>Monthly statement</h3><p>Click a month to open it in the Overview.</p></div></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Month</th><th class="num">Balance B/F</th><th class="num">Income</th><th class="num">Expenses</th><th class="num">Net</th><th class="num">Balance C/F</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr class="clickrow" data-act="open-month" data-m="${r.m}"><td><b>${mLabel(r.m,true)}</b></td><td class="num">${NF.format(r.b)}</td><td class="num">${NF.format(r.inc)}</td><td class="num">${NF.format(r.exp)}</td><td class="num ${r.net>=0?'up':'down'}">${r.net>=0?'+':'−'}${NF.format(Math.abs(r.net))}</td><td class="num"><b>${NF.format(r.close)}</b></td></tr>`).join('')}
+    </tbody><tfoot><tr><td>Total ${y}</td><td class="num">${NF.format(open)}</td><td class="num">${NF.format(Y.inc)}</td><td class="num">${NF.format(Y.exp)}</td><td class="num ${Y.net>=0?'up':'down'}">${Y.net>=0?'+':'−'}${NF.format(Math.abs(Y.net))}</td><td class="num">${NF.format(close)}</td></tr></tfoot></table></div>
+  </section>`;
+}
+
+function vSettings(){
+  const s = state.settings;
+  const catBox = type => `<div><label class="f" style="margin-bottom:8px">${type==='income'?'Income':'Expense'} categories</label>
+    <div class="chips">${state.categories[type].map(c=>`<span class="chip">${esc(c)}<button data-act="cat-del" data-type="${type}" data-name="${esc(c)}" aria-label="Remove ${esc(c)}">×</button></span>`).join('')}</div>
+    <div class="addrow" style="margin-top:8px"><input type="text" id="newcat-${type}" data-newcat="${type}" placeholder="New ${type} category" maxlength="30"><button class="btn sm" data-act="cat-add" data-type="${type}">Add</button></div></div>`;
+  return `
+  <div class="vh"><div><h1>Settings</h1><p>Your starting balance, categories, security, sync and backups.</p></div></div>
+  <div class="set-grid">
+    <section class="card"><h3>Starting point (for B/F)</h3>
+      <p class="muted" style="margin:0;font-size:13px">Enter your real bank balance at the start of a month. Every month's balance brought forward is calculated from here automatically.</p>
+      <div class="row2"><label class="f">Opening balance (${esc(s.currency)})<input type="number" step="0.01" data-set="openingBalance" value="${s.openingBalance}"></label>
+      <label class="f">As at the start of<input type="month" data-set="startMonth" value="${s.startMonth}"></label></div>
+    </section>
+    <section class="card"><h3>General</h3>
+      <div class="row2"><label class="f"><span>Your name <span class="opt">(optional)</span></span><input type="text" data-set="owner" value="${esc(s.owner)}" maxlength="40"></label>
+      <label class="f">Currency label<input type="text" data-set="currency" value="${esc(s.currency)}" maxlength="6"></label></div>
+      <label class="f">Appearance<select data-set="theme"><option value="system" ${s.theme==='system'?'selected':''}>Match my device</option><option value="light" ${s.theme==='light'?'selected':''}>Light</option><option value="dark" ${s.theme==='dark'?'selected':''}>Dark</option></select></label>
+    </section>
+    <section class="card"><h3>Categories</h3>${catBox('income')}${catBox('expense')}
+      <p class="muted" style="margin:0;font-size:12.5px">Removing a category keeps your existing transactions as they are.</p></section>
+    <section class="card"><h3>Security &amp; privacy</h3>
+      <div class="note">${IC.shield} <b>No data sharing, by design.</b> This app has no server, no account and no analytics. A built-in security policy blocks every network request, so your figures physically cannot leave this device.</div>
+      ${HAS_CRYPTO ? (cryptoKey
+        ? `<div><span class="badge on">${IC.lock} Encrypted with your passphrase</span></div><p class="muted" style="margin:0;font-size:13px">Data is stored with AES-256 encryption. Without your passphrase it is unreadable, even to someone using this computer.</p>
+           <div class="actions"><button class="btn" data-act="set-pass">Change passphrase</button><button class="btn" data-act="lock">Lock now</button><button class="btn ghost danger" data-act="remove-pass">Remove encryption</button></div>`
+        : `<div><span class="badge">Not encrypted</span></div><p class="muted" style="margin:0;font-size:13px">Add a passphrase to encrypt your data and require it every time the app opens.</p>
+           <div class="actions"><button class="btn primary" data-act="set-pass">Set a passphrase</button></div>`)
+        : '<p class="muted">Encryption needs a modern browser (Chrome, Edge, Firefox or Safari).</p>'}
+    </section>
+    <section class="card"><h3>${IC.sync} Sync across devices</h3>
+      <p class="muted" style="margin:0;font-size:13px">Keep your phone and laptop in step through one encrypted sync file that lives in a folder you already own: iCloud Drive, Google Drive, OneDrive or a USB stick. No My Ledger server is involved, and your cloud provider only ever sees scrambled data.</p>
+      ${!cryptoKey ? `<div class="note">Sync needs a passphrase so the file is always encrypted. Use the <b>same passphrase</b> on every device.</div><div class="actions"><button class="btn primary" data-act="set-pass">Set a passphrase</button></div>`
+      : `${HAS_FSA ? (syncHandle
+          ? `<div style="font-size:13px"><span class="sync-dot ${syncInfo.st}"></span> Linked to <b>${esc(syncHandle.name)}</b> · ${syncInfo.st==='ok'?'synced '+ago(meta.lastSync):syncInfo.st==='paused'?'paused, click Sync now':syncInfo.st==='error'?'error: '+esc(syncInfo.msg):'ready'}. Changes sync automatically.</div>
+             <div class="actions"><button class="btn primary" data-act="sync-now">Sync now</button><button class="btn ghost danger" data-act="sync-unlink">Unlink</button></div>`
+          : `<p style="margin:0;font-size:13px"><b>Automatic sync (this browser):</b> create the file inside your cloud folder once. After that every change is saved to it, and changes from your other devices are merged in.</p>
+             <div class="actions"><button class="btn primary" data-act="sync-create">Create sync file</button><button class="btn" data-act="sync-link">Link existing sync file</button></div>`) : ''}
+        <p style="margin:0;font-size:13px"><b>${HAS_FSA?'Manual sync (phones):':'Manual sync:'}</b> merge the latest sync file from your cloud folder, make your changes, then export it back to the same place.</p>
+        <div class="actions"><button class="btn${HAS_FSA?'':' primary'}" data-act="sync-merge">Merge from sync file</button><button class="btn" data-act="sync-export">Export sync file</button></div>
+        <p class="muted" style="margin:0;font-size:12px">Merging is safe: new and edited entries from both sides are kept, and deletions carry over. Last sync on this device: ${ago(meta.lastSync)}.</p>`}
+    </section>
+    <section class="card"><h3>Install as an app</h3>
+      ${IS_STANDALONE ? `<p style="margin:0;font-size:13px"><span class="badge on">Installed</span> You are running My Ledger as an installed app. It works fully offline.</p>`
+      : IS_WEB ? (installPrompt ? `<p style="margin:0;font-size:13px">Add My Ledger to your home screen or desktop so it opens like a normal app and works offline.</p><div class="actions"><button class="btn primary" data-act="install">Install My Ledger</button></div>`
+          : IS_IOS ? `<p style="margin:0;font-size:13px"><b>iPhone / iPad:</b> tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>. Installed apps keep their data safely and open full screen.</p>`
+          : `<p style="margin:0;font-size:13px">Use your browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>`)
+      : `<p style="margin:0;font-size:13px">You opened My Ledger as a file, which is perfect on a laptop. To install it on your phone, put the app folder on a free static host (for example GitHub Pages) and open that address on your phone. The <b>README</b> in the app folder walks you through it in about five minutes. The host only delivers the app's code; your data still never leaves your devices.</p>`}
+    </section>
+    <section class="card"><h3>Auto-categorize rules</h3>
+      <p class="muted" style="margin:0;font-size:13px">Used when importing statements. When you change a category during an import, a rule is learned automatically. Built-in rules already know common Sri Lankan merchants (Keells, Cargills, PickMe, Dialog, Mobitel, CEB and more).</p>
+      <div class="rules">${state.rules.length ? state.rules.slice().sort((a,b)=>a.match.localeCompare(b.match)).map(r=>`<div class="rule"><i class="dot ${r.type}"></i><span>contains <code>${esc(r.match)}</code> → <b>${esc(r.category)}</b></span><span class="spacer"></span><button class="icon-btn del" data-act="rule-del" data-id="${esc(r.id)}" aria-label="Delete rule">${IC.del}</button></div>`).join('') : '<div class="muted" style="font-size:13px">No custom rules yet.</div>'}</div>
+      <div class="addrow"><input type="text" id="ruleMatch" placeholder="Description contains… e.g. softlogic" maxlength="40"><select id="ruleCat" style="width:auto"><optgroup label="Expense">${state.categories.expense.map(c=>`<option value="expense|${esc(c)}">${esc(c)}</option>`).join('')}</optgroup><optgroup label="Income">${state.categories.income.map(c=>`<option value="income|${esc(c)}">${esc(c)}</option>`).join('')}</optgroup></select><button class="btn sm" data-act="rule-add">Add</button></div>
+    </section>
+    <section class="card"><h3>Backup &amp; data</h3>
+      <p class="muted" style="margin:0;font-size:13px">Data is saved in this browser only. Clearing browser data erases it, so export a backup regularly (save it to a USB drive or your own cloud folder). ${cryptoKey?'Backups stay encrypted with your passphrase.':''}</p>
+      <p style="margin:0;font-size:13px">Last backup: <b>${state.lastBackup ? new Date(state.lastBackup).toLocaleString() : 'Never'}</b> · ${state.transactions.length} transactions stored</p>
+      <div class="actions"><button class="btn primary" data-act="export-json">Export backup</button><button class="btn" data-act="import-json">Restore from backup</button><button class="btn" data-act="export-csv" data-scope="all">Export all as CSV</button></div>
+    </section>
+    <section class="card"><h3>Danger zone</h3>
+      <div class="actions"><button class="btn" data-act="sample">Load sample data</button><button class="btn danger" data-act="erase">Erase everything</button></div>
+      <p class="muted" style="margin:0;font-size:12px">My Ledger ${APP_VERSION} · works offline · no network access · your data, your device.</p>
+    </section>
+  </div>`;
+}
+
+/* ==========================================================================
+   BUDGETS: monthly limits per expense category, with alerts
+   ========================================================================== */
+function budgetFor(cat){ return state.budgets.find(b => b.category === cat && b.amount > 0); }
+function spentBy(m){ const o = {}; for(const t of state.transactions) if(t.type==='expense' && t.date.startsWith(m)) o[t.category] = (o[t.category]||0) + t.amount; return o; }
+function bStatus(spent, limit){ const p = limit>0 ? spent/limit : 0; return p > 1 ? {k:'over', label:'Over budget'} : p >= 0.8 ? {k:'near', label:'Near limit'} : {k:'ok', label:'On track'}; }
+function stBadge(s){ return `<span class="st ${s.k}">${IC[s.k]}${s.label}</span>`; }
+function budgetAlerts(m){ const sp = spentBy(m); return state.budgets.filter(b=>b.amount>0).map(b => ({ b, spent: sp[b.category]||0, p: (sp[b.category]||0)/b.amount })).filter(x => x.p >= 0.8).sort((a,b) => b.p - a.p); }
+function budgetNudge(cat, m, before){
+  const b = budgetFor(cat); if(!b) return null;
+  const after = spentBy(m)[cat] || 0, p0 = before/b.amount, p1 = after/b.amount;
+  if(p1 > 1) return `Over budget: ${cat} is at ${Math.round(p1*100)}% of its ${money(b.amount)} limit for ${mLabel(m)}.`;
+  if(p1 >= 0.8 && p0 < 0.8) return `Heads up: ${Math.round(p1*100)}% of your ${cat} budget for ${mLabel(m)} is already used.`;
+  return null;
+}
+function avgSpend(m, n){ const o = {}; let used = 0; for(let i=1;i<=n;i++){ const sp = spentBy(addMonths(m,-i)); if(!Object.keys(sp).length) continue; used++; for(const k in sp) o[k] = (o[k]||0) + sp[k]; } for(const k in o) o[k] /= Math.max(1, used); return o; }
+function vBudgets(){
+  const m = curMonth, sp = spentBy(m), nowD = new Date(), isCur = m === ymOf(nowD), dim = daysIn(m), day = nowD.getDate();
+  const bs = state.budgets.filter(b=>b.amount>0).map(b => ({ ...b, spent: sp[b.category]||0 })).sort((a,b) => b.spent/b.amount - a.spent/a.amount);
+  const head = `<div class="vh"><div><h1>Budgets · ${mLabel(m,true)}</h1><p>Monthly spending limits per category. You get an alert at 80% and when a limit is crossed.</p></div>
+    <div class="actions"><div class="monthnav"><button data-act="prev-month" aria-label="Previous month">‹</button><input type="month" id="monthPick" value="${m}" aria-label="Month"><button data-act="next-month" aria-label="Next month">›</button></div>
+    <button class="btn primary" data-act="budget-edit">${bs.length?'Edit budgets':'Set budgets'}</button></div></div>`;
+  if(!bs.length) return head + `<section class="card">${empty('No budgets yet. Set a monthly limit for categories like Food &amp; Dining, Transport or Shopping.', '<br><br><button class="btn primary" data-act="budget-suggest">Suggest from my last 3 months</button> <button class="btn" data-act="budget-edit">Set them myself</button>')}</section>`;
+  const tLim = bs.reduce((a,b)=>a+b.amount,0), tSp = bs.reduce((a,b)=>a+b.spent,0), rem = tLim - tSp;
+  const unb = Object.entries(sp).filter(([c]) => !budgetFor(c)).reduce((a,[,v])=>a+v,0);
+  const daysLeft = isCur ? dim - day + 1 : 0;
+  const rows = bs.map(b => {
+    const s = bStatus(b.spent, b.amount), p = b.spent/b.amount, left = b.amount - b.spent;
+    const proj = isCur && day < dim && b.spent > 0 ? b.spent / (day/dim) : null;
+    const pace = proj && proj > b.amount && s.k === 'ok' ? ` · <span style="color:var(--warn-ink)">at this pace about ${money(proj)} by month end</span>` : '';
+    return `<div class="brow"><div class="brow-h"><b>${esc(b.category)}</b>${stBadge(s)}<span class="spacer"></span><span class="num"><b>${NF.format(b.spent)}</b> <span class="muted">of ${NF.format(b.amount)}</span></span></div>
+      <div class="pbar" data-tip="${esc(tipRows(b.category, [['','Spent',money(b.spent)],['','Limit',money(b.amount)],['','Used',Math.round(p*100)+'%']]))}"><span class="pfill ${s.k}" style="width:${Math.min(100, p*100)}%"></span></div>
+      <div class="brow-f"><span>${left >= 0 ? `${money(left)} left` : `<span class="down">${money(-left)} over</span>`}</span><span>${Math.round(p*100)}% used${pace}</span></div></div>`;
+  }).join('');
+  const hm = Array.from({length:6}, (_,i) => addMonths(m, i-5)), hsp = hm.map(spentBy);
+  const hist = `<div class="tbl-wrap"><table class="hist"><thead><tr><th>Category</th><th class="num">Limit</th>${hm.map(x=>`<th class="num">${MN[+x.slice(5)-1]}</th>`).join('')}</tr></thead><tbody>
+    ${bs.map(b => `<tr><td>${esc(b.category)}</td><td class="num">${compact(b.amount)}</td>${hsp.map((o,i) => { const v = o[b.category]||0, s = bStatus(v, b.amount); return `<td class="num c-${s.k}" data-tip="${esc(tipRows(b.category+' · '+mLabel(hm[i]), [['','Spent',money(v)],['','Status',s.label]]))}">${v ? compact(v) : '·'}${s.k==='over'?' ✕':''}</td>`; }).join('')}</tr>`).join('')}
+    </tbody></table></div>`;
+  return head + `
+  <div class="kpis four">
+    ${kpi('Total monthly budget', moneyKpi(tLim), `${bs.length} categor${bs.length===1?'y':'ies'} with limits`)}
+    ${kpi('Spent in budgeted categories', moneyKpi(tSp), `${pct(tSp,tLim)} of budget used`)}
+    ${kpi(rem >= 0 ? 'Remaining' : 'Over budget', `<span class="${rem>=0?'':'down'}">${moneyKpi(Math.abs(rem))}</span>`, unb ? `Plus ${money(unb)} unbudgeted spending` : 'All spending is budgeted')}
+    ${isCur && rem > 0 ? kpi('Safe to spend per day', moneyKpi(rem/daysLeft), `${daysLeft} day${daysLeft===1?'':'s'} left in ${MNL[nowD.getMonth()]}`, 'hero') : kpi('Status', `${budgetAlerts(m).filter(x=>x.p>1).length} over`, `${bs.filter(b=>b.spent<=b.amount).length} of ${bs.length} within limit`, 'hero')}
+  </div>
+  <div class="grid2">
+    <section class="card"><div class="card-h"><div><h3>Category limits</h3><p>Sorted by how much of the limit is used</p></div></div><div class="brows">${rows}</div></section>
+    <section class="card"><div class="card-h"><div><h3>Last 6 months</h3><p>Spending per budgeted category · ✕ marks a month over the limit</p></div></div>${hist}</section>
+  </div>`;
+}
+function openBudgetForm(suggest){
+  const avg = avgSpend(curMonth, 3);
+  dlg.innerHTML = `<form class="modal" id="budForm" method="dialog">
+    <header><h2>Monthly budgets</h2><button class="icon-btn" value="cancel" formnovalidate aria-label="Close">✕</button></header>
+    <p>Set a monthly limit for the categories you want to control. Leave a box empty for no limit.</p>
+    <div class="bud-form">${state.categories.expense.map((c,i) => { const b = budgetFor(c); return `<label class="bud-row"><span>${esc(c)}<small>3-month average: ${avg[c] ? money(avg[c]) : 'none'}</small></span><input type="number" min="0" step="100" name="b${i}" data-avg="${Math.ceil((avg[c]||0)/500)*500}" value="${b ? b.amount : ''}" placeholder="No limit"></label>`; }).join('')}</div>
+    <footer><button type="button" class="btn ghost" id="budFill">Fill empty from averages</button><span class="spacer"></span><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="save">Save budgets</button></footer></form>`;
+  const f = $('#budForm');
+  const fill = () => f.querySelectorAll('input[data-avg]').forEach(i => { if(!i.value && +i.dataset.avg > 0) i.value = i.dataset.avg; });
+  $('#budFill').onclick = fill; if(suggest) fill();
+  f.onsubmit = e => {
+    if(e.submitter?.value !== 'save') return; e.preventDefault();
+    state.categories.expense.forEach((c,i) => {
+      const v = round2(parseFloat(f['b'+i].value)), id = 'b:' + c, cur = state.budgets.find(b => b.id === id);
+      if(v > 0){ if(cur){ if(cur.amount !== v){ cur.amount = v; cur.updated = now(); } } else state.budgets.push({ id, category:c, amount:v, updated:now() }); }
+      else if(cur){ state.budgets = state.budgets.filter(b => b.id !== id); tomb(id); }
+    });
+    dlg.close(); commit('Budgets saved');
+  };
+  dlg.showModal();
+}
+
+/* ==========================================================================
+   STATEMENT IMPORT: CSV or Excel (.xlsx) from your bank, read 100% locally
+   ========================================================================== */
+function parseDelimited(text, d){
+  const rows = []; let row = [], f = '', q = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i];
+    if(q){ if(c === '"'){ if(text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if(c === '"' && f.trim() === ''){ q = true; f = ''; }
+    else if(c === d){ row.push(f); f = ''; }
+    else if(c === '\n' || c === '\r'){ if(c === '\r' && text[i+1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if(f !== '' || row.length){ row.push(f); rows.push(row); }
+  return rows.map(r => r.map(x => x.trim())).filter(r => r.some(x => x !== ''));
+}
+function parseCSV(text){
+  text = text.replace(/^\ufeff/, '');
+  const sample = text.slice(0, 8000); let best = ',', score = -1;
+  for(const d of [',', ';', '\t', '|']){
+    const rs = parseDelimited(sample, d), cnt = {}; rs.forEach(r => { if(r.length > 1) cnt[r.length] = (cnt[r.length]||0) + 1; });
+    const sc = Math.max(0, ...Object.values(cnt)); if(sc > score){ score = sc; best = d; }
+  }
+  return parseDelimited(text, best);
+}
+async function readXlsx(buf){
+  if(typeof DecompressionStream === 'undefined') throw new Error('this browser cannot open Excel files, save the statement as CSV instead');
+  const u8 = new Uint8Array(buf), dv = new DataView(buf); let eocd = -1;
+  for(let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  if(eocd < 0) throw new Error('not a valid .xlsx file');
+  const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true); const files = {};
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p+10,true), csize = dv.getUint32(p+20,true), nl = dv.getUint16(p+28,true), el = dv.getUint16(p+30,true), cl = dv.getUint16(p+32,true), off = dv.getUint32(p+42,true);
+    files[td.decode(u8.subarray(p+46, p+46+nl))] = { method, csize, off }; p += 46 + nl + el + cl;
+  }
+  const get = async name => {
+    const f = files[name]; if(!f) return null;
+    const s = f.off + 30 + dv.getUint16(f.off+26,true) + dv.getUint16(f.off+28,true), data = u8.slice(s, s + f.csize);
+    if(f.method === 0) return td.decode(data);
+    return td.decode(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  };
+  const xml = s => new DOMParser().parseFromString(s, 'application/xml');
+  const ss = []; const sst = await get('xl/sharedStrings.xml');
+  if(sst) for(const si of xml(sst).getElementsByTagName('si')){ let t = ''; for(const x of si.getElementsByTagName('t')) t += x.textContent; ss.push(t); }
+  let path = 'xl/worksheets/sheet1.xml';
+  try {
+    const sh = xml(await get('xl/workbook.xml')).getElementsByTagName('sheet')[0];
+    const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    for(const r of xml(await get('xl/_rels/workbook.xml.rels')).getElementsByTagName('Relationship')) if(r.getAttribute('Id') === rid){ const t = r.getAttribute('Target'); path = t.startsWith('/') ? t.slice(1) : 'xl/' + t.replace(/^\.\//,''); }
+  } catch {}
+  const sheet = await get(path); if(!sheet) throw new Error('could not find a worksheet');
+  const colIdx = ref => { let c = 0; for(const ch of ref.replace(/\d+/g,'')) c = c*26 + ch.charCodeAt(0) - 64; return c - 1; };
+  const rows = [];
+  for(const r of xml(sheet).getElementsByTagName('row')){
+    const arr = [];
+    for(const c of r.getElementsByTagName('c')){
+      const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0]?.textContent ?? '';
+      arr[colIdx(c.getAttribute('r') || 'A')] = t === 's' ? (ss[+v] ?? '') : t === 'inlineStr' ? (c.getElementsByTagName('t')[0]?.textContent ?? '') : v;
+    }
+    rows.push(Array.from(arr, x => x ?? ''));
+  }
+  return rows.filter(r => r.some(x => String(x).trim() !== ''));
+}
+const MON = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function isoD(y,mo,d){ if(!y || !mo || !d || mo>12 || d>31) return null; const dt = new Date(y, mo-1, d); return dt.getMonth() === mo-1 ? y+'-'+pad(mo)+'-'+pad(d) : null; }
+function yr(s){ return s.length === 2 ? 2000 + +s : +s; }
+function parseDate(s, fmt){
+  if(s == null) return null; s = String(s).trim(); if(!s) return null; let m;
+  if(/^\d{5}(\.\d+)?$/.test(s) && +s > 20000 && +s < 80000){ const d = new Date(Date.UTC(1899,11,30) + Math.floor(+s)*864e5); return isoD(d.getUTCFullYear(), d.getUTCMonth()+1, d.getUTCDate()); }
+  if((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return isoD(+m[1], +m[2], +m[3]);
+  if((m = s.match(/^(\d{1,2})[-\/. ]([A-Za-z]{3,9})[-\/. ,]+(\d{4}|\d{2})\b/))) return isoD(yr(m[3]), MON[m[2].slice(0,3).toLowerCase()], +m[1]);
+  if((m = s.match(/^([A-Za-z]{3,9})[ .-](\d{1,2}),?[ .-](\d{4}|\d{2})\b/))) return isoD(yr(m[3]), MON[m[1].slice(0,3).toLowerCase()], +m[2]);
+  if((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})\b/))) return fmt === 'MDY' ? isoD(yr(m[3]), +m[1], +m[2]) : isoD(yr(m[3]), +m[2], +m[1]);
+  return null;
+}
+function parseAmt(s){
+  if(s == null) return NaN; s = String(s).trim(); if(!s || s === '-') return NaN;
+  let neg = false;
+  if(/^\(.*\)$/.test(s)){ neg = true; s = s.slice(1,-1); }
+  if(/dr\.?$/i.test(s)) neg = !neg;
+  s = s.replace(/lkr|rs\.?|cr\.?$|dr\.?$/ig, '').replace(/[,\s]/g, '');
+  if(s.startsWith('-')){ neg = !neg; s = s.slice(1); } else if(s.startsWith('+')) s = s.slice(1);
+  if(s.endsWith('-')){ neg = !neg; s = s.slice(0,-1); }
+  if(!/^\d*\.?\d+$/.test(s)) return NaN;
+  const v = parseFloat(s); return neg ? -v : v;
+}
+const NOISE = new Set(['pos','purchase','payment','pmt','txn','trn','ref','card','visa','master','mastercard','debit','credit','ceft','ib','online','to','from','the','at','lk','lka','colombo','sri','lanka','www','com','inc','ltd','pvt','plc','transfer','trf','by','for','of','and','no','sale','charge']);
+function normDesc(d){ return String(d||'').toLowerCase().replace(/[^a-z]+/g, ' ').trim(); }
+function descKey(d){ return normDesc(d).split(' ').filter(w => w.length > 2 && !NOISE.has(w)).slice(0,2).join(' '); }
+const AUTO = [
+  ['income', /salary|payroll|\bsal\b|wages/, 'Salary'], ['income', /interest|int cr|int paid/, 'Interest'], ['income', /refund|reversal|cashback|cash back/, 'Refund'],
+  ['income', /gift/, 'Gift'], ['income', /ceft|slips|transfer|\btrf\b|fund tr|\bift\b|lankapay|justpay|\bib\b|deposit/, 'Credit Transfer'],
+  ['expense', /netflix|spotify|youtube|apple\.com|icloud|disney|prime video|google one|deezer/, 'Subscriptions'],
+  ['expense', /anthropic|claude|openai|chatgpt|midjourney|perplexity|cursor|copilot|gemini/, 'AI Tools'],
+  ['expense', /mobitel|dialog|hutch|airtel|\bslt\b|lanka bell|broadband|fibre|reload/, 'Mobile & Internet'],
+  ['expense', /keells|cargills|food city|arpico|glomark|spar|laughs super|supermarket|grocer/, 'Groceries'],
+  ['expense', /pickme food|uber ?eats|kfc|pizza|restaurant|cafe|burger|mcdonald|domino|bakery|food|hotel|kottu|coffee|dinner|lunch|breakfast|crab|dine/, 'Food & Dining'],
+  ['expense', /uber|pickme|taxi|kangaroo|fuel|ceypetco|lanka ioc|petrol|filling station|parking|highway|railway/, 'Transport'],
+  ['expense', /\bceb\b|leco|electricity|water board|nwsdb|water bill|litro|laugfs gas/, 'Utilities'],
+  ['expense', /pharmacy|hospital|asiri|nawaloka|durdans|lanka hospitals|hemas|medical|clinic|dental|channel/, 'Health'],
+  ['expense', /charge|fee|commission|sms alert|stamp duty|levy|annual fee/, 'Bank Charges'],
+  ['expense', /daraz|amazon|aliexpress|odel|nolimit|fashion bug|abans|singer|softlogic|kapruka|ikman|shop|store/, 'Shopping']
+];
+function autoCat(desc, type){
+  const d = normDesc(desc), cats = state.categories[type];
+  for(const r of state.rules) if(r.type === type && r.match && d.includes(r.match) && cats.includes(r.category)) return r.category;
+  for(const [t, re, c] of AUTO) if(t === type && re.test(d) && cats.includes(c)) return c;
+  const past = state.transactions.find(t => t.type === type && t.desc && normDesc(t.desc) === d && cats.includes(t.category));
+  if(past) return past.category;
+  return type === 'income' ? (cats.includes('Other Income') ? 'Other Income' : cats[cats.length-1]) : (cats.includes('Other') ? 'Other' : cats[cats.length-1]);
+}
+const HDR = /date|desc|narration|particular|details|debit|credit|amount|balance|withdraw|deposit|remark|reference|transaction|cheque|value/i;
+function guessHeader(raw){
+  let bi = -1, bs = 1;
+  for(let i=0;i<Math.min(raw.length, 40);i++){ const sc = raw[i].filter(c => c && HDR.test(c) && c.length < 40).length; if(sc > bs){ bs = sc; bi = i; } }
+  return bi;
+}
+function guessMap(raw, h){
+  const hd = h >= 0 ? raw[h].map(x => String(x).toLowerCase()) : [];
+  const find = (re, not) => hd.findIndex(x => re.test(x) && !(not && not.test(x)));
+  const body = raw.slice(h+1, h+60), W = raw[0].length;
+  const ratio = (c, fn) => body.length ? body.filter(r => fn(r[c])).length / body.length : 0;
+  let date = find(/date/, /value/); if(date < 0) date = find(/date/);
+  if(date < 0) for(let c=0;c<W;c++) if(ratio(c, v => parseDate(v)) > .6){ date = c; break; }
+  let desc = find(/desc|narration|particular|details|remark|transaction/, /date|amount|type|id\b/);
+  let debit = find(/debit|withdraw|paid out|money out|^dr\b/), credit = find(/credit|deposit|paid in|money in|^cr\b/, /card/);
+  let amount = find(/amount/, /debit|credit/), balance = find(/balance/), drcr = find(/dr ?\/ ?cr|cr ?\/ ?dr|^type$|indicator/);
+  if(debit < 0 && credit < 0 && amount < 0){
+    const nums = []; for(let c=0;c<W;c++) if(c !== date && ratio(c, v => !isNaN(parseAmt(v)) || String(v).trim()==='') > .9 && ratio(c, v => !isNaN(parseAmt(v))) > .2) nums.push(c);
+    if(nums.length >= 3){ [debit, credit, balance] = nums.slice(-3); } else if(nums.length === 2){ [amount, balance] = nums; } else if(nums.length) amount = nums[0];
+  }
+  if(desc < 0){ let bl = 0; for(let c=0;c<W;c++){ if([date,debit,credit,amount,balance].includes(c)) continue; const l = body.reduce((a,r) => a + (isNaN(parseAmt(r[c])) ? String(r[c]).length : 0), 0); if(l > bl){ bl = l; desc = c; } } }
+  return { map:{ date, desc, desc2:-1, amount, debit, credit, balance, drcr }, mode: debit >= 0 || credit >= 0 ? 'split' : 'amount', invert:false, dateFmt:'auto' };
+}
+function profileSig(row){ return (row || []).map(x => String(x).toLowerCase().trim()).join('|'); }
+function impFmt(){
+  if(imp.dateFmt !== 'auto') return imp.dateFmt;
+  for(const r of imp.raw.slice(imp.headerRow+1)){ const m = String(r[imp.map.date]||'').match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.]\d{2,4}/); if(m){ if(+m[1] > 12) return 'DMY'; if(+m[2] > 12) return 'MDY'; } }
+  return 'DMY';
+}
+async function impLoad(file){
+  if(!file) return; $('#stmtFile').value = '';
+  let raw;
+  try {
+    if(/\.xls$/i.test(file.name)) throw new Error('old .xls files are not supported. Open it in Excel and save as .xlsx or .csv');
+    raw = /\.xlsx$/i.test(file.name) ? await readXlsx(await file.arrayBuffer()) : parseCSV(await file.text());
+  } catch(e){ toast('Could not read that file: ' + e.message, 'warn'); return; }
+  if(raw.length < 2){ toast('No rows found in that file.', 'warn'); return; }
+  const W = Math.max(...raw.map(r => r.length));
+  raw = raw.map(r => { const a = r.map(x => String(x ?? '').trim()); while(a.length < W) a.push(''); return a; });
+  const headerRow = guessHeader(raw);
+  imp = { step:'map', name:file.name, raw, headerRow, ...guessMap(raw, headerRow) };
+  const prof = state.importProfiles[profileSig(raw[headerRow])];
+  if(prof) Object.assign(imp, JSON.parse(JSON.stringify(prof)), { remembered:true });
+  view = 'import'; render(); scrollTo(0,0);
+}
+function impBuild(){
+  const { raw, headerRow, map } = imp, fmt = impFmt();
+  const existing = new Map(); for(const t of state.transactions){ const k = t.date+'|'+t.type+'|'+t.amount.toFixed(2); existing.set(k, (existing.get(k)||0) + 1); }
+  const claimed = new Set(), rows = [];
+  for(let i = headerRow + 1; i < raw.length; i++){
+    const r = raw[i], date = parseDate(r[map.date], fmt); if(!date) continue;
+    let type, amount;
+    if(imp.mode === 'split'){
+      const d = Math.abs(parseAmt(r[map.debit])), c = Math.abs(parseAmt(r[map.credit]));
+      if(d > 0){ type = 'expense'; amount = d; } else if(c > 0){ type = 'income'; amount = c; } else continue;
+    } else {
+      const v = parseAmt(r[map.amount]); if(!(Math.abs(v) > 0)) continue;
+      if(map.drcr >= 0){ type = /dr|debit|withdraw|out/i.test(String(r[map.drcr])) ? 'expense' : 'income'; }
+      else type = ((v < 0) !== imp.invert) ? 'expense' : 'income';
+      amount = Math.abs(v);
+    }
+    amount = round2(amount);
+    const desc = [r[map.desc], map.desc2 >= 0 ? r[map.desc2] : ''].filter(Boolean).join(' · ').replace(/\s+/g, ' ').trim().slice(0, 80) || (type === 'income' ? 'Bank credit' : 'Bank debit');
+    const k = date+'|'+type+'|'+amount.toFixed(2); let dup = false;
+    if(existing.get(k) > 0){ dup = true; existing.set(k, existing.get(k) - 1); }
+    const mo = date.slice(0,7), guess = autoCat(desc, type), nd = normDesc(desc);
+    const rec = dup ? null : state.recurring.find(x => x.active && x.type === type && !claimed.has(x.id+mo) && !recDone(x, mo) && Math.abs(x.amount - amount) <= Math.max(1, x.amount*0.01) && (nd.includes(normDesc(x.name).split(' ')[0]) || guess === x.category));
+    if(rec) claimed.add(rec.id + mo);
+    rows.push({ date, type, amount, desc, category: rec ? rec.category : guess, include: !dup, dup, recId: rec?.id || null, recName: rec?.name, bal: map.balance >= 0 ? parseAmt(r[map.balance]) : NaN });
+  }
+  imp.rows = rows;
+}
+function balanceAt(date){ const m = date.slice(0,7); let b = bbfOf(m); for(const t of state.transactions) if(t.date.startsWith(m) && t.date <= date) b += t.type === 'income' ? t.amount : -t.amount; return round2(b); }
+function impCommit(){
+  const t0 = now(), sel = imp.rows.filter(r => r.include); let learned = 0;
+  const months = [...new Set(sel.filter(r=>r.type==='expense').map(r => r.date.slice(0,7)))], before = Object.fromEntries(months.map(m => [m, spentBy(m)]));
+  for(const r of sel) state.transactions.push({ id:uid(), date:r.date, type:r.type, category:r.category, desc:r.desc, amount:r.amount, note:'Imported from ' + imp.name, recurringId:r.recId, created:t0, updated:t0, src:'import' });
+  for(const r of sel) if(r.userSet){ const key = descKey(r.desc); if(key.length >= 3){ const id = 'r:' + r.type + ':' + key; state.rules = state.rules.filter(x => x.id !== id); state.rules.push({ id, match:key, type:r.type, category:r.category, updated:t0 }); learned++; } }
+  state.importProfiles[profileSig(imp.raw[imp.headerRow])] = { map:imp.map, mode:imp.mode, invert:imp.invert, dateFmt:imp.dateFmt };
+  let recon = null; const wb = imp.rows.filter(r => !isNaN(r.bal));
+  if(wb.length){ const latest = wb[0].date <= wb[wb.length-1].date ? wb[wb.length-1] : wb[0]; recon = { date: latest.date, stmt: round2(latest.bal), ledger: balanceAt(latest.date) }; }
+  const alerts = []; for(const m of months) for(const [c, v] of Object.entries(spentBy(m))){ const b = budgetFor(c); if(b && v > b.amount && (before[m][c]||0) <= b.amount) alerts.push(`${c} (${mLabel(m)})`); }
+  imp.step = 'done'; imp.result = { count: sel.length, inc: totals(sel).inc, exp: totals(sel).exp, learned, recon, alerts, months: [...new Set(sel.map(r => r.date.slice(0,7)))].sort() };
+  commit(`${sel.length} transactions imported`);
+}
+function vImport(){
+  if(!imp) imp = { step:'pick' };
+  const steps = ['Upload','Match columns','Review','Done'], si = ['pick','map','review','done'].indexOf(imp.step);
+  const head = `<div class="vh"><div><h1>Import bank statement</h1><p>Read a CSV or Excel statement from your bank. The file is processed on this device and never uploaded anywhere.</p></div>
+    <div class="actions">${imp.step!=='pick'?'<button class="btn ghost" data-act="imp-restart">Start over</button>':''}<button class="btn" data-act="go" data-view="transactions">Back to transactions</button></div></div>
+    <div class="steps">${steps.map((s,i) => `<span class="${i===si?'on':i<si?'done':''}">${i<si?'✓ ':''}${i+1}. ${s}</span>`).join('')}</div>`;
+  if(imp.step === 'pick') return head + `<section class="card"><div class="drop" data-act="imp-pick" tabindex="0">${IC.upload}<b>Drop your statement here, or click to choose</b><span class="muted">CSV or Excel (.xlsx) from any bank: Commercial Bank, Sampath, HNB, BOC, NSB, NTB and others</span></div>
+    <div class="note" style="margin-top:14px"><b>Tips.</b> In your internet banking, download the account statement as CSV or Excel. If you only get a PDF or an old .xls, open it in Excel or Google Sheets and save it as CSV. Duplicates are detected, so overlapping statements are safe to import.</div></section>`;
+  if(imp.step === 'map'){
+    const hdr = imp.headerRow >= 0 ? imp.raw[imp.headerRow] : imp.raw[0].map((_,i) => 'Column ' + String.fromCharCode(65+i));
+    const opt = (k, allowNone=true) => `<select data-imp-map="${k}">${allowNone?`<option value="-1">Not used</option>`:''}${hdr.map((h,i) => `<option value="${i}" ${imp.map[k]===i?'selected':''}>${esc(h || 'Column '+String.fromCharCode(65+i))}</option>`).join('')}</select>`;
+    const body = imp.raw.slice(imp.headerRow+1, imp.headerRow+7), fmt = impFmt();
+    const ok = imp.map.date >= 0 && (imp.mode === 'split' ? (imp.map.debit >= 0 || imp.map.credit >= 0) : imp.map.amount >= 0);
+    return head + `<section class="card stack">
+      <div class="card-h" style="margin:0"><div><h3>${esc(imp.name)}</h3><p>${imp.raw.length} rows read${imp.remembered?' · using the column setup you saved last time for this bank':''}. Check that each field points at the right column.</p></div></div>
+      <div class="map-grid">
+        <label class="f">Header row<select data-imp-set="headerRow"><option value="-1" ${imp.headerRow<0?'selected':''}>No header row</option>${imp.raw.slice(0,30).map((r,i)=>`<option value="${i}" ${imp.headerRow===i?'selected':''}>Row ${i+1}: ${esc(r.filter(Boolean).slice(0,3).join(', ').slice(0,40))}</option>`).join('')}</select></label>
+        <label class="f">Date${opt('date',false)}</label>
+        <label class="f">Date format<select data-imp-set="dateFmt"><option value="auto" ${imp.dateFmt==='auto'?'selected':''}>Auto (${fmt==='DMY'?'day/month/year':'month/day/year'})</option><option value="DMY" ${imp.dateFmt==='DMY'?'selected':''}>Day / Month / Year</option><option value="MDY" ${imp.dateFmt==='MDY'?'selected':''}>Month / Day / Year</option></select></label>
+        <label class="f">Description${opt('desc')}</label>
+        <label class="f"><span>Extra description <span class="opt">(optional)</span></span>${opt('desc2')}</label>
+        <label class="f">Amounts are in<select data-imp-set="mode"><option value="split" ${imp.mode==='split'?'selected':''}>Separate Debit and Credit columns</option><option value="amount" ${imp.mode==='amount'?'selected':''}>One Amount column</option></select></label>
+        ${imp.mode==='split' ? `<label class="f">Debit (money out)${opt('debit')}</label><label class="f">Credit (money in)${opt('credit')}</label>`
+          : `<label class="f">Amount${opt('amount')}</label><label class="f"><span>Dr/Cr indicator <span class="opt">(optional)</span></span>${opt('drcr')}</label>
+             ${imp.map.drcr < 0 ? `<label class="f">Sign<select data-imp-set="invert"><option value="0" ${!imp.invert?'selected':''}>Negative = money out</option><option value="1" ${imp.invert?'selected':''}>Positive = money out</option></select></label>` : ''}`}
+        <label class="f"><span>Balance <span class="opt">(optional, used to check B/F)</span></span>${opt('balance')}</label>
+      </div>
+      <div><label class="f" style="margin-bottom:6px">Preview of your file</label><div class="tbl-wrap"><table class="preview"><thead><tr>${hdr.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+      <div class="actions"><span class="spacer"></span>${ok?'':'<span class="down" style="font-size:13px">Choose a Date column and an amount column to continue.</span>'}<button class="btn primary" data-act="imp-review" ${ok?'':'disabled'}>Continue to review</button></div>
+    </section>`;
+  }
+  if(imp.step === 'review'){
+    const rs = imp.rows, sel = rs.filter(r => r.include), T = totals(sel), dups = rs.filter(r => r.dup).length, recs = rs.filter(r => r.recId).length;
+    if(!rs.length) return head + `<section class="card">${empty('No transactions could be read with this column setup.', '<br><br><button class="btn" data-act="imp-back">Back to column matching</button>')}</section>`;
+    const span = rs.map(r=>r.date).sort();
+    return head + `
+    <div class="kpis">
+      ${kpi('Rows found', String(rs.length), `${dLabel(span[0])} ${span[0].slice(0,4)} to ${dLabel(span[span.length-1])} ${span[span.length-1].slice(0,4)}`)}
+      ${kpi('Selected to import', String(sel.length), dups ? `${dups} possible duplicate${dups===1?'':'s'} left unticked` : 'No duplicates found')}
+      ${kpi('Money in', moneyKpi(T.inc), `${sel.filter(r=>r.type==='income').length} credits`)}
+      ${kpi('Money out', moneyKpi(T.exp), `${sel.filter(r=>r.type==='expense').length} debits`)}
+      ${kpi('Matched recurring', String(recs), recs ? 'Will tick off your monthly checklist' : 'None matched', 'hero')}
+    </div>
+    <section class="card"><div class="card-h"><div><h3>Review and categorize</h3><p>Categories were filled in automatically. Change any that are wrong and My Ledger will remember it next time.</p></div>
+      <div class="actions"><button class="btn sm ghost" data-act="imp-all" data-v="1">Select all</button><button class="btn sm ghost" data-act="imp-all" data-v="0">Select none</button><button class="btn sm" data-act="imp-back">Back</button><button class="btn primary" data-act="imp-commit" ${sel.length?'':'disabled'}>Import ${sel.length} transaction${sel.length===1?'':'s'}</button></div></div>
+      <div class="tbl-wrap"><table class="imp"><thead><tr><th></th><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount (${esc(state.settings.currency)})</th></tr></thead><tbody>
+      ${rs.map((r,i) => `<tr class="${r.include?'':'off'}"><td><input type="checkbox" data-imp-inc="${i}" ${r.include?'checked':''} aria-label="Include"></td><td class="date">${dLabel(r.date)} ${r.date.slice(0,4)}</td>
+        <td class="desc"><b>${esc(r.desc)}</b>${r.dup?'<span class="flag dup" title="Same date, type and amount already in your ledger">Possible duplicate</span>':''}${r.recId?`<span class="flag rec">Recurring: ${esc(r.recName)}</span>`:''}</td>
+        <td><select data-imp-cat="${i}" aria-label="Category">${catOptions(r.type, r.category)}</select></td>
+        <td class="num ${r.type==='income'?'amt-in':'amt-out'}">${r.type==='income'?'+':'−'}${NF.format(r.amount)}</td></tr>`).join('')}
+      </tbody></table></div></section>`;
+  }
+  const R = imp.result, rc = R.recon, diff = rc ? round2(rc.stmt - rc.ledger) : 0;
+  return head + `<section class="card stack">
+    <div><h2>${IC.ok.replace('<svg','<svg width="20" height="20" style="vertical-align:-4px;color:var(--good)"')} ${R.count} transactions imported</h2><p class="muted" style="margin:6px 0 0">Money in ${money(R.inc)} · money out ${money(R.exp)}${R.learned?` · ${R.learned} new auto-categorize rule${R.learned===1?'':'s'} learned`:''}</p></div>
+    ${R.alerts.length ? `<div class="alerts"><b>Budget alert</b>${R.alerts.map(a=>`<span class="st over">${IC.over}${esc(a)} over budget</span>`).join('')}</div>` : ''}
+    ${rc ? `<div class="recon"><b>Balance check</b>
+      <span>Statement balance on ${dLabel(rc.date)} ${rc.date.slice(0,4)}: <b>${money(rc.stmt)}</b></span>
+      <span>My Ledger balance on the same day: <b>${money(rc.ledger)}</b></span>
+      ${Math.abs(diff) < 0.01 || rc.fixed ? `<span class="up">${IC.ok.replace('<svg','<svg width="14" height="14" style="vertical-align:-2px"')} Your balances match. Every B/F figure is accurate.</span>`
+        : `<span class="down">Difference: ${money(diff,{sign:true})}</span><span class="muted" style="font-size:12.5px">This usually means the opening balance in Settings was slightly off, or some transactions before this statement are missing.</span>
+           <div><button class="btn sm primary" data-act="recon-fix" data-diff="${diff}">Adjust opening balance by ${money(diff,{sign:true})}</button></div>`}
+    </div>` : ''}
+    <div class="actions">${R.months.slice(-3).map(m=>`<button class="btn" data-act="open-month" data-m="${m}">Open ${mLabel(m,true)}</button>`).join('')}<button class="btn ghost" data-act="imp-restart">Import another statement</button></div>
+  </section>`;
+}
+
+/* ---------- render ---------- */
+const VIEWS = { dashboard:['Overview','Home',vDashboard], transactions:['Transactions','Activity',vTransactions], budgets:['Budgets','Budgets',vBudgets], recurring:['Recurring','Bills',vRecurring], year:['Year review','Year',vYear], settings:['Settings','Settings',vSettings], import:['Import','Import',vImport] };
+function render(){
+  const navView = view === 'import' ? 'transactions' : view;
+  $('#nav').innerHTML = Object.entries(VIEWS).filter(([k]) => k !== 'import').map(([k,[n,sn]]) => `<button class="${k===navView?'active':''}" data-act="go" data-view="${k}">${IC[k]}<span class="ln">${n}</span><span class="sn">${sn}</span></button>`).join('');
+  $('#who').textContent = state.settings.owner ? state.settings.owner + "'s ledger" : 'Private money manager';
+  renderSide();
+  $('#main').innerHTML = VIEWS[view][2]();
+  $('#tip').hidden = true;
+}
+function renderSide(){
+  if(!state) return;
+  const st = syncInfo.st, label = !syncHandle ? (meta.lastSync ? `Sync file updated ${ago(meta.lastSync)}` : 'Sync not set up')
+    : st === 'syncing' ? 'Syncing…' : st === 'ok' ? `Synced ${ago(meta.lastSync)}` : st === 'paused' ? 'Sync paused' : st === 'error' ? 'Sync error' : `Linked to ${esc(syncHandle.name)}`;
+  $('#sideFoot').innerHTML = `<b>${IC.shield} Private &amp; offline</b>Stored on this device only.${cryptoKey?' Encrypted.':''}
+    <div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="sync-dot ${syncHandle?st:''}"></span><span>${label}</span></div>
+    ${syncHandle && cryptoKey && st !== 'syncing' ? `<button class="btn sm" data-act="sync-now">${IC.sync} Sync now</button>` : ''}
+    ${installPrompt ? `<button class="btn sm" data-act="install">${IC.upload} Install app</button>` : ''}
+    ${cryptoKey ? `<button class="btn sm" data-act="lock">${IC.lock} Lock</button>` : ''}`;
+}
+function applyTheme(t){
+  const dark = t==='dark' || (t==='system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme(state ? state.settings.theme : 'system'));
+
+/* ---------- dialogs ---------- */
+const dlg = $('#dlg'), cdlg = $('#cdlg');
+function confirmBox(msg, ok='Confirm', danger=true){
+  return new Promise(res => {
+    cdlg.innerHTML = `<form method="dialog" class="modal"><h2>Are you sure?</h2><p>${msg}</p><footer><span class="spacer"></span><button class="btn ghost" value="no">Cancel</button><button class="btn ${danger?'danger':'primary'}" value="yes">${ok}</button></footer></form>`;
+    cdlg.onclose = () => res(cdlg.returnValue === 'yes');
+    cdlg.returnValue = ''; cdlg.showModal();
+  });
+}
+function catOptions(type, sel){ const list = state.categories[type].slice(); if(sel && !list.includes(sel)) list.push(sel); return list.map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join(''); }
+function defaultDate(){ return curMonth === ymOf(new Date()) ? todayISO() : curMonth + '-01'; }
+
+function openTxForm(t, type){
+  const isNew = !t;
+  t = t || { type, date: defaultDate(), amount:'', category: state.categories[type][0], desc:'', note:'' };
+  dlg.innerHTML = `<form class="modal" id="txForm" method="dialog">
+    <header><h2>${isNew?'Add':'Edit'} transaction</h2><button class="icon-btn" value="cancel" formnovalidate aria-label="Close">✕</button></header>
+    <div class="seg"><label><input type="radio" name="type" value="income" ${t.type==='income'?'checked':''}><span>Income</span></label><label><input type="radio" name="type" value="expense" ${t.type==='expense'?'checked':''}><span>Expense</span></label></div>
+    <div class="row2"><label class="f">Amount (${esc(state.settings.currency)})<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal" value="${t.amount}" placeholder="0.00"></label>
+    <label class="f">Date<input name="date" type="date" required value="${t.date}"></label></div>
+    <label class="f">Category<select name="category">${catOptions(t.type, t.category)}</select></label>
+    <label class="f">Description<input name="desc" type="text" maxlength="80" value="${esc(t.desc)}" placeholder="${t.type==='income'?'e.g. December salary, FD interest':'e.g. Netflix, Uber to office, Claude Pro'}"></label>
+    <label class="f"><span>Note <span class="opt">(optional)</span></span><textarea name="note" rows="2" maxlength="300">${esc(t.note)}</textarea></label>
+    <footer>${isNew?'':`<button type="button" class="btn ghost danger" data-act="del-tx" data-id="${t.id}">Delete</button>`}<span class="spacer"></span>
+      <button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="save">${isNew?'Add':'Save changes'}</button></footer></form>`;
+  const f = $('#txForm');
+  f.querySelectorAll('input[name=type]').forEach(r => r.onchange = () => { f.category.innerHTML = catOptions(r.value); f.desc.placeholder = r.value==='income'?'e.g. December salary, FD interest':'e.g. Netflix, Uber to office, Claude Pro'; });
+  f.onsubmit = e => {
+    if(e.submitter?.value !== 'save') return;
+    e.preventDefault();
+    const d = { type: f.type.value, date: f.date.value, amount: round2(parseFloat(f.amount.value)), category: f.category.value, desc: f.desc.value.trim(), note: f.note.value.trim() };
+    if(!(d.amount>0) || !d.date) return;
+    const bm = d.date.slice(0,7), before = d.type==='expense' ? (spentBy(bm)[d.category]||0) - (!isNew && t.type==='expense' && t.category===d.category && t.date.startsWith(bm) ? t.amount : 0) : 0;
+    if(isNew) state.transactions.push({ id:uid(), ...d, recurringId:null, created:now(), updated:now() });
+    else Object.assign(state.transactions.find(x=>x.id===t.id), d, { updated:now() });
+    dlg.close();
+    const nudge = d.type==='expense' ? budgetNudge(d.category, bm, before) : null;
+    if(!isNew || bm===curMonth || view!=='dashboard') commit(nudge || (isNew?'Transaction added':'Changes saved'), nudge?'warn':'');
+    else { curMonth = bm; commit(nudge || ('Added to ' + mLabel(curMonth,true)), nudge?'warn':''); }
+  };
+  dlg.showModal(); setTimeout(()=>f.amount.focus(), 30);
+}
+
+function openRecForm(r){
+  const isNew = !r;
+  r = r || { type:'expense', name:'', category:'Subscriptions', amount:'', day:1, active:true };
+  dlg.innerHTML = `<form class="modal" id="recForm" method="dialog">
+    <header><h2>${isNew?'New':'Edit'} recurring item</h2><button class="icon-btn" value="cancel" formnovalidate aria-label="Close">✕</button></header>
+    <div class="seg"><label><input type="radio" name="type" value="income" ${r.type==='income'?'checked':''}><span>Income</span></label><label><input type="radio" name="type" value="expense" ${r.type==='expense'?'checked':''}><span>Expense</span></label></div>
+    <label class="f">Name<input name="name" type="text" required maxlength="60" value="${esc(r.name)}" placeholder="e.g. Netflix, Mobitel package, Salary"></label>
+    <div class="row2"><label class="f">Amount (${esc(state.settings.currency)})<input name="amount" type="number" step="0.01" min="0.01" required value="${r.amount}"></label>
+    <label class="f">Day of month<input name="day" type="number" min="1" max="31" required value="${r.day}"></label></div>
+    <label class="f">Category<select name="category">${catOptions(r.type, r.category)}</select></label>
+    <footer><span class="spacer"></span><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="save">${isNew?'Create':'Save changes'}</button></footer></form>`;
+  const f = $('#recForm');
+  f.querySelectorAll('input[name=type]').forEach(x => x.onchange = () => f.category.innerHTML = catOptions(x.value));
+  f.onsubmit = e => {
+    if(e.submitter?.value !== 'save') return;
+    e.preventDefault();
+    const d = { type:f.type.value, name:f.name.value.trim(), amount:round2(parseFloat(f.amount.value)), day:Math.min(31,Math.max(1,parseInt(f.day.value)||1)), category:f.category.value };
+    if(isNew) state.recurring.push({ id:uid(), active:true, ...d, updated:now() }); else Object.assign(state.recurring.find(x=>x.id===r.id), d, { updated:now() });
+    dlg.close(); commit(isNew?'Recurring item created':'Recurring item updated');
+  };
+  dlg.showModal();
+}
+
+function passForm(mode){ // mode: set | change | remove
+  const needOld = !!cryptoKey;
+  dlg.innerHTML = `<form class="modal" id="pwForm" method="dialog">
+    <header><h2>${mode==='remove'?'Remove encryption':needOld?'Change passphrase':'Set a passphrase'}</h2><button class="icon-btn" value="cancel" formnovalidate aria-label="Close">✕</button></header>
+    ${mode!=='remove'?'<p>Use at least 8 characters. <b>If you forget it, your data cannot be recovered</b>, so keep a backup and remember it well.</p>':'<p>Your data will be stored without encryption on this device.</p>'}
+    ${needOld?'<label class="f">Current passphrase<input name="old" type="password" required autocomplete="current-password"></label>':''}
+    ${mode!=='remove'?'<label class="f">New passphrase<input name="p1" type="password" minlength="8" required autocomplete="new-password"></label><label class="f">Confirm new passphrase<input name="p2" type="password" minlength="8" required autocomplete="new-password"></label>':''}
+    <div class="err" id="pwErr"></div>
+    <footer><span class="spacer"></span><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn ${mode==='remove'?'danger':'primary'}" value="save">${mode==='remove'?'Remove encryption':'Save passphrase'}</button></footer></form>`;
+  const f = $('#pwForm');
+  f.onsubmit = async e => {
+    if(e.submitter?.value !== 'save') return;
+    e.preventDefault(); const err = $('#pwErr'); err.textContent = '';
+    if(needOld){
+      try { const k = await deriveKey(f.old.value, saltB); await decryptVault(JSON.parse(localStorage.getItem(KEY)), k); }
+      catch { err.textContent = 'Current passphrase is incorrect.'; return; }
+    }
+    if(mode==='remove'){ cryptoKey = null; saltB = null; sessionPass = null; if(syncHandle){ syncHandle = null; try { await idbDel('syncHandle'); } catch {} setSync('off'); } }
+    else {
+      if(f.p1.value !== f.p2.value){ err.textContent = 'The new passphrases do not match.'; return; }
+      if(cryptoKey && saltB) keyCache[toB64(saltB)] = cryptoKey; // still able to read sync files made with the old passphrase
+      saltB = crypto.getRandomValues(new Uint8Array(16)); cryptoKey = await deriveKey(f.p1.value, saltB); sessionPass = f.p1.value;
+    }
+    dlg.close(); commit(mode==='remove' ? 'Encryption removed' : 'Passphrase saved. Your data is now encrypted.');
+  };
+  dlg.showModal();
+}
+function askPass(title, msg){
+  return new Promise(res => {
+    cdlg.innerHTML = `<form class="modal" method="dialog" id="apForm"><h2>${title}</h2><p>${msg}</p><label class="f">Passphrase<input type="password" name="p" required></label><footer><span class="spacer"></span><button class="btn ghost" value="no" formnovalidate>Cancel</button><button class="btn primary" value="yes">Unlock</button></footer></form>`;
+    cdlg.onclose = () => res(cdlg.returnValue==='yes' ? $('#apForm').p.value : null);
+    cdlg.returnValue=''; cdlg.showModal();
+  });
+}
+
+/* ---------- import / export ---------- */
+function download(name, text, mime){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text],{type:mime})); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+async function exportBackup(){
+  state.lastBackup = Date.now();
+  const v = await buildVault();
+  if(!(await shareOrDownload(`my-ledger-backup-${todayISO()}.json`, JSON.stringify(v), 'application/json'))) return;
+  await persist(); render(); toast(cryptoKey ? 'Encrypted backup exported' : 'Backup exported');
+}
+function exportCSV(scope){
+  let list = scope==='all' ? state.transactions.slice().sort(byDateDesc) : scope==='year' ? state.transactions.filter(t=>t.date.startsWith(curYear+'-')).sort(byDateDesc) : filteredTx();
+  const q = v => `"${String(v??'').replace(/"/g,'""')}"`;
+  const csv = ['Date,Type,Category,Description,Amount,Signed amount,Note'].concat(list.map(t=>[t.date,t.type,q(t.category),q(t.desc),t.amount.toFixed(2),(t.type==='income'?t.amount:-t.amount).toFixed(2),q(t.note)].join(','))).join('\r\n');
+  download(`my-ledger-${scope==='year'?curYear:scope==='all'?'all':'transactions'}-${todayISO()}.csv`, '\ufeff'+csv, 'text/csv');
+}
+async function importBackup(file){
+  if(!file) return; $('#importFile').value = '';
+  let v; try { v = JSON.parse(await file.text()); } catch { toast('That file is not a valid backup.'); return; }
+  let data; try { data = await openVault(v, true); } catch(e){ toast(e.message, 'warn'); return; }
+  if(data === null) return;
+  if(!data || !Array.isArray(data.transactions)){ toast('That file is not a My Ledger backup.'); return; }
+  if(!(await confirmBox(`Replace your current data with this backup? It contains ${data.transactions.length} transactions.`, 'Restore'))) return;
+  state = normalize(data); applyTheme(state.settings.theme); commit('Backup restored');
+}
+
+/* ---------- sample data (for a test drive) ---------- */
+function sampleData(){
+  let a = 20261219; const R = () => { a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+  const rnd = (lo,hi) => Math.round((lo + R()*(hi-lo))/10)*10;
+  const s = DEFAULT_STATE(), now = new Date(), y = now.getFullYear(), lastM = now.getMonth()+1;
+  Object.assign(s.settings, { startMonth: y+'-01', openingBalance: 248500, owner: state?.settings?.owner || '' });
+  const sal = {id:uid(), name:'Salary', type:'income', category:'Salary', amount:185000, day:25, active:true};
+  const nf = {id:uid(), name:'Netflix', type:'expense', category:'Subscriptions', amount:2990, day:5, active:true};
+  const mob = {id:uid(), name:'Mobitel package', type:'expense', category:'Mobile & Internet', amount:1499, day:10, active:true};
+  s.recurring = [sal, nf, mob];
+  s.budgets = [['Food & Dining',16000],['Groceries',35000],['Transport',6000],['Shopping',12000],['AI Tools',6500]].map(([category,amount]) => ({ id:'b:'+category, category, amount, updated:Date.now() }));
+  for(let mo=1; mo<=lastM; mo++){
+    const m = y+'-'+pad(mo), dim = daysIn(m), last = mo===lastM ? now.getDate() : dim;
+    const add = (day,type,cat,desc,amt,rid=null) => { day = Math.max(1,Math.min(dim,day)); if(day<=last) s.transactions.push({id:uid(), date:m+'-'+pad(day), type, category:cat, desc, amount:amt, note:'', recurringId:rid, created:Date.now()}); };
+    add(25,'income','Salary','Salary',185000,sal.id);
+    add(dim,'income','Interest','Savings account interest',rnd(900,1900));
+    add(5,'expense','Subscriptions','Netflix',2990,nf.id);
+    add(10,'expense','Mobile & Internet','Mobitel package',1499,mob.id);
+    add(3,'expense','Utilities','Electricity bill (CEB)',rnd(4200,7800));
+    add(8,'expense','Utilities','Water bill',rnd(900,1400));
+    for(let i=0, n=2+Math.floor(R()*5); i<n; i++) add(1+Math.floor(R()*28),'expense','Transport','Uber ride',rnd(450,2400));
+    for(let i=0; i<3; i++) add(2+i*9+Math.floor(R()*4),'expense','Groceries','Supermarket',rnd(6500,14500));
+    for(let i=0, n=2+Math.floor(R()*3); i<n; i++) add(1+Math.floor(R()*28),'expense','Food & Dining', R()<.5?'Dinner out':'PickMe Food order',rnd(1800,6500));
+    const ai = R(); if(ai<.45) add(12,'expense','AI Tools','Claude Pro (1 month)',6200); else if(ai<.75) add(14,'expense','AI Tools','ChatGPT Plus (1 month)',6200);
+    if(mo===4) add(13,'income','Gift','Avurudu gift from family',15000);
+    if(mo===12) add(15,'income','Gift','Christmas gift',10000);
+    if(R()<.35) add(18,'income','Credit Transfer','Transfer from friend (repayment)',rnd(3000,12000));
+    if(R()<.6) add(20,'expense','Shopping','Shopping',rnd(3500,18000));
+    if(R()<.3) add(16,'expense','Health','Pharmacy',rnd(1200,4500));
+    add(dim,'expense','Bank Charges','SMS alerts & card fee',rnd(150,350));
+  }
+  for(const x of [...s.transactions, ...s.recurring]) x.updated = Date.now();
+  s.settingsUpdated = s.catUpdated = Date.now();
+  return s;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if(!b || !state) return;
+  const a = b.dataset.act, id = b.dataset.id;
+  switch(a){
+    case 'go': view = b.dataset.view; if(view === 'import' && (!imp || imp.step === 'done')) imp = { step:'pick' }; render(); scrollTo(0,0); break;
+    case 'imp-pick': $('#stmtFile').click(); break;
+    case 'imp-restart': imp = { step:'pick' }; render(); break;
+    case 'imp-review': impBuild(); imp.step = 'review'; render(); scrollTo(0,0); break;
+    case 'imp-back': imp.step = 'map'; render(); break;
+    case 'imp-all': imp.rows.forEach(r => r.include = b.dataset.v === '1'); render(); break;
+    case 'imp-commit': impCommit(); break;
+    case 'recon-fix': { const d = +b.dataset.diff; state.settings.openingBalance = round2((+state.settings.openingBalance||0) + d); state.settingsUpdated = now(); imp.result.recon.fixed = true; commit('Opening balance adjusted. Balances now match your bank.'); break; }
+    case 'budget-edit': openBudgetForm(false); break;
+    case 'budget-suggest': openBudgetForm(true); break;
+    case 'sync-create': linkSync(true); break;
+    case 'sync-link': linkSync(false); break;
+    case 'sync-now': syncNow(true); break;
+    case 'sync-unlink': unlinkSync(); break;
+    case 'sync-export': exportSyncFile(); break;
+    case 'sync-merge': $('#mergeFile').click(); break;
+    case 'install': if(installPrompt){ installPrompt.prompt(); try { await installPrompt.userChoice; } catch {} installPrompt = null; render(); } break;
+    case 'rule-add': { const mt = normDesc($('#ruleMatch').value), [type, category] = $('#ruleCat').value.split('|'); if(mt.length < 2){ toast('Type a word to match, at least 2 letters.'); break; }
+      const id = 'r:'+type+':'+mt; state.rules = state.rules.filter(x => x.id !== id); state.rules.push({ id, match:mt, type, category, updated:now() }); commit('Rule added'); break; }
+    case 'rule-del': state.rules = state.rules.filter(x => x.id !== id); tomb(id); commit('Rule removed'); break;
+    case 'prev-month': curMonth = addMonths(curMonth,-1); render(); break;
+    case 'next-month': curMonth = addMonths(curMonth,1); render(); break;
+    case 'this-month': curMonth = ymOf(new Date()); render(); break;
+    case 'open-month': curMonth = b.dataset.m; view = 'dashboard'; render(); scrollTo(0,0); break;
+    case 'prev-year': curYear--; render(); break;
+    case 'next-year': curYear++; render(); break;
+    case 'add-income': openTxForm(null,'income'); break;
+    case 'add-expense': openTxForm(null,'expense'); break;
+    case 'edit-tx': openTxForm(state.transactions.find(t=>t.id===id)); break;
+    case 'del-tx': { const t = state.transactions.find(x=>x.id===id); if(!t) break;
+      if(await confirmBox(`Delete <b>${esc(t.desc||t.category)}</b> on ${dLabel(t.date)} (${money(t.amount)})? This cannot be undone.`, 'Delete')){
+        state.transactions = state.transactions.filter(x=>x.id!==id); tomb(id); if(dlg.open) dlg.close(); commit('Transaction deleted'); } break; }
+    case 'rec-add': { const r = state.recurring.find(x=>x.id===id); if(r && !recDone(r,curMonth)){ addRecTx(r,curMonth); commit(`${r.name} added to ${mLabel(curMonth)}`); } break; }
+    case 'rec-add-all': { const p = state.recurring.filter(r=>r.active && !recDone(r,curMonth)); p.forEach(r=>addRecTx(r,curMonth)); commit(`${p.length} recurring item${p.length===1?'':'s'} added`); break; }
+    case 'rec-new': openRecForm(null); break;
+    case 'rec-edit': openRecForm(state.recurring.find(x=>x.id===id)); break;
+    case 'rec-toggle': { const r = state.recurring.find(x=>x.id===id); r.active = !r.active; r.updated = now(); commit(r.active?'Resumed':'Paused'); break; }
+    case 'rec-del': { const r = state.recurring.find(x=>x.id===id);
+      if(await confirmBox(`Delete the recurring item <b>${esc(r.name)}</b>? Transactions already added stay in your history.`, 'Delete')){
+        state.recurring = state.recurring.filter(x=>x.id!==id); tomb(id); commit('Recurring item deleted'); } break; }
+    case 'export-json': exportBackup(); break;
+    case 'import-json': $('#importFile').click(); break;
+    case 'export-csv': exportCSV(b.dataset.scope); break;
+    case 'print': window.print(); break;
+    case 'cat-add': addCat(b.dataset.type); break;
+    case 'cat-del': { const {type, name} = b.dataset, n = state.transactions.filter(t=>t.category===name).length;
+      if(state.categories[type].length<=1){ toast('Keep at least one category.'); break; }
+      if(!n || await confirmBox(`<b>${esc(name)}</b> is used by ${n} transaction${n===1?'':'s'}. They will keep the label, but it will no longer be offered for new entries.`, 'Remove')){
+        state.categories[type] = state.categories[type].filter(c=>c!==name); state.catUpdated = now(); commit('Category removed'); } break; }
+    case 'set-pass': passForm(cryptoKey?'change':'set'); break;
+    case 'remove-pass': passForm('remove'); break;
+    case 'lock': location.reload(); break;
+    case 'sample': if(await confirmBox('Replace everything with sample data for a test drive? Your current data will be overwritten. Export a backup first if you need it.', 'Load sample data')){
+        state = sampleData(); curMonth = ymOf(new Date()); curYear = new Date().getFullYear(); commit('Sample data loaded'); } break;
+    case 'erase': if(await confirmBox('Permanently erase all transactions, recurring items and settings from this browser? This cannot be undone.', 'Erase everything')){
+        localStorage.removeItem(KEY); localStorage.removeItem(META_KEY); try { await idbDel('syncHandle'); } catch {} location.reload(); } break;
+  }
+});
+function addCat(type){
+  const inp = $('#newcat-'+type), v = inp.value.trim(); if(!v) return;
+  if(state.categories[type].some(c=>c.toLowerCase()===v.toLowerCase())){ toast('That category already exists.'); return; }
+  state.categories[type].push(v); state.catUpdated = now(); commit('Category added');
+}
+document.addEventListener('keydown', e => {
+  if(e.key==='Enter' && e.target.dataset?.newcat){ e.preventDefault(); addCat(e.target.dataset.newcat); }
+  if((e.key==='Enter' || e.key===' ') && e.target.classList?.contains('drop')){ e.preventDefault(); $('#stmtFile').click(); }
+});
+document.addEventListener('dragover', e => { const d = e.target.closest?.('.drop'); if(d){ e.preventDefault(); d.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const d = e.target.closest?.('.drop'); if(d) d.classList.remove('over'); });
+document.addEventListener('drop', e => { const d = e.target.closest?.('.drop'); if(d){ e.preventDefault(); d.classList.remove('over'); impLoad(e.dataTransfer.files[0]); } else if(e.dataTransfer?.files?.length) e.preventDefault(); });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') scheduleSync(); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if(state) (view === 'settings' ? render() : renderSide()); });
+addEventListener('appinstalled', () => { installPrompt = null; if(state) render(); toast('My Ledger installed'); });
+document.addEventListener('change', e => {
+  const t = e.target; if(!state) return;
+  if(t.id==='monthPick' && t.value){ curMonth = t.value; render(); }
+  else if(t.dataset.set){
+    const k = t.dataset.set; let v = t.value;
+    if(k==='openingBalance') v = round2(parseFloat(v)||0);
+    if(k==='startMonth' && !v) return;
+    if(k==='currency') v = v.trim() || 'LKR';
+    state.settings[k] = v; if(k!=='theme') state.settingsUpdated = now(); if(k==='theme') applyTheme(v); commit('Saved');
+  }
+  else if(t.dataset.filter && t.dataset.filter!=='q'){
+    const k = t.dataset.filter; txFilter[k] = k==='year' ? +t.value : t.value;
+    if(k==='type') txFilter.cat = 'all';
+    if(k==='period' || k==='type') render(); else $('#txResults').innerHTML = txTable(filteredTx(),{showFoot:true});
+  }
+  else if(t.id==='importFile') importBackup(t.files[0]);
+  else if(t.id==='mergeFile') mergeFromFile(t.files[0]);
+  else if(t.id==='stmtFile') impLoad(t.files[0]);
+  else if(t.dataset.impMap){ imp.map[t.dataset.impMap] = +t.value; render(); }
+  else if(t.dataset.impSet){ const k = t.dataset.impSet;
+    if(k === 'headerRow'){ imp.headerRow = +t.value; Object.assign(imp, guessMap(imp.raw, imp.headerRow)); }
+    else if(k === 'invert') imp.invert = t.value === '1'; else imp[k] = t.value;
+    render(); }
+  else if(t.dataset.impInc){ imp.rows[+t.dataset.impInc].include = t.checked; render(); }
+  else if(t.dataset.impCat){ const r = imp.rows[+t.dataset.impCat], key = descKey(r.desc); r.category = t.value; r.userSet = true;
+    let n = 0; if(key) imp.rows.forEach(x => { if(x !== r && !x.userSet && x.type === r.type && descKey(x.desc) === key && x.category !== t.value){ x.category = t.value; n++; } });
+    render(); if(n) toast(`Also applied to ${n} similar row${n===1?'':'s'}`); }
+});
+document.addEventListener('input', e => { if(e.target.dataset?.filter==='q'){ txFilter.q = e.target.value; $('#txResults').innerHTML = txTable(filteredTx(),{showFoot:true}); } });
+
+/* tooltip */
+const tip = $('#tip');
+document.addEventListener('mouseover', e => { const el = e.target.closest?.('[data-tip]'); if(!el){ tip.hidden = true; return; } tip.innerHTML = el.dataset.tip; tip.hidden = false; });
+document.addEventListener('mousemove', e => { if(tip.hidden) return; const w = tip.offsetWidth, h = tip.offsetHeight; let x = e.clientX + 14, y = e.clientY + 14; if(x+w > innerWidth-8) x = e.clientX - w - 14; if(y+h > innerHeight-8) y = e.clientY - h - 14; tip.style.left = x+'px'; tip.style.top = y+'px'; });
+addEventListener('scroll', () => tip.hidden = true, {passive:true});
+
+/* ---------- welcome & lock screens ---------- */
+function showGate(html){ $('#app').hidden = true; $('#gate').hidden = false; $('#gateCard').innerHTML = html; }
+function showWelcome(){
+  showGate(`<span class="logo"><svg viewBox="0 0 24 24" width="60%" height="60%" fill="currentColor"><rect x="3" y="13" width="4.5" height="8" rx="1.2" opacity=".8"/><rect x="9.75" y="8.5" width="4.5" height="12.5" rx="1.2" opacity=".8"/><rect x="16.5" y="3.5" width="4.5" height="17.5" rx="1.2"/></svg></span><div><h1>Welcome to My Ledger</h1><p style="margin-top:6px">A private money manager that lives only on this device. No sign-up, no server, no data sharing.</p></div>
+  <form id="wForm" class="stack" style="gap:12px">
+    <div class="row2"><label class="f"><span>Your name <span class="opt">(optional)</span></span><input type="text" name="owner" maxlength="40"></label><label class="f">Currency<input type="text" name="cur" value="LKR" maxlength="6"></label></div>
+    <div class="row2"><label class="f">Current bank balance<input type="number" step="0.01" name="bal" placeholder="0.00" required></label><label class="f">As at the start of<input type="month" name="sm" value="${ymOf(new Date())}" required></label></div>
+    ${HAS_CRYPTO?`<label class="f"><span>Passphrase <span class="opt">(optional, encrypts your data)</span></span><input type="password" name="p1" minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label>
+    <label class="f" id="p2wrap" hidden>Confirm passphrase<input type="password" name="p2" autocomplete="new-password"></label>`:''}
+    <div class="err" id="wErr"></div>
+    <button class="btn primary" style="justify-content:center;padding:11px">Start my ledger</button>
+  </form>
+  <div class="divider">or</div>
+  <button class="btn" style="justify-content:center" id="joinBtn">${IC.sync} I use My Ledger on another device: set up from my sync file</button>
+  <button class="btn ghost" style="justify-content:center" id="tryDemo">Explore with sample data first</button>
+  <input type="file" id="joinFile" accept=".json,application/json" hidden>`);
+  $('#joinBtn').onclick = () => $('#joinFile').click();
+  $('#joinFile').onchange = async e => {
+    const file = e.target.files[0]; e.target.value = ''; if(!file) return;
+    let v; try { v = JSON.parse(await file.text()); } catch { $('#wErr').textContent = 'That file is not a My Ledger sync file or backup.'; return; }
+    if(v.enc){
+      if(!HAS_CRYPTO){ $('#wErr').textContent = 'This browser cannot decrypt the file.'; return; }
+      const p = await askPass('Open your sync file', 'Enter the passphrase you use on your other device. It will also protect My Ledger on this device.'); if(p === null) return;
+      try { const s = fromB64(v.salt), k = await deriveKey(p, s); const d = await decryptVault(v, k); saltB = s; cryptoKey = k; sessionPass = p; state = normalize(d); }
+      catch { $('#wErr').textContent = 'Wrong passphrase for that file.'; return; }
+    } else if(Array.isArray((v.data||v).transactions)) state = normalize(v.data || v);
+    else { $('#wErr').textContent = 'That file is not a My Ledger sync file or backup.'; return; }
+    applyTheme(state.settings.theme); meta.lastSync = now(); saveMeta(); await persist(); start();
+    toast(`Welcome back. ${state.transactions.length} transactions loaded from your other device.`);
+  };
+  const f = $('#wForm');
+  if(f.p1) f.p1.oninput = () => $('#p2wrap').hidden = !f.p1.value;
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if(f.p1 && f.p1.value && f.p1.value !== f.p2.value){ $('#wErr').textContent = 'Passphrases do not match.'; return; }
+    state = DEFAULT_STATE();
+    Object.assign(state.settings, { owner:f.owner.value.trim(), currency:f.cur.value.trim()||'LKR', openingBalance:round2(parseFloat(f.bal.value)||0), startMonth:f.sm.value });
+    curMonth = ymOf(new Date());
+    if(f.p1 && f.p1.value){ saltB = crypto.getRandomValues(new Uint8Array(16)); cryptoKey = await deriveKey(f.p1.value, saltB); sessionPass = f.p1.value; }
+    await persist(); start(); toast('Your ledger is ready');
+  };
+  $('#tryDemo').onclick = async () => { state = sampleData(); await persist(); start(); toast('Sample data loaded. Erase it any time in Settings.'); };
+}
+function showLock(v){
+  showGate(`<span class="logo">${IC.lock}</span><div><h1>My Ledger is locked</h1><p style="margin-top:6px">Enter your passphrase to decrypt your data on this device.</p></div>
+  <form id="lForm" class="stack" style="gap:12px"><label class="f">Passphrase<input type="password" name="p" required autocomplete="current-password" autofocus></label>
+  <div class="err" id="lErr"></div><button class="btn primary" style="justify-content:center;padding:11px">Unlock</button></form>
+  <p style="font-size:12.5px">Forgot it? The data cannot be recovered without the passphrase. You can <a href="#" id="resetLink" style="color:var(--bad)">erase and start over</a>, then restore a backup.</p>`);
+  const f = $('#lForm'); setTimeout(()=>f.p.focus(), 30);
+  f.onsubmit = async e => {
+    e.preventDefault(); const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Unlocking…';
+    try { const s = fromB64(v.salt), k = await deriveKey(f.p.value, s); const d = await decryptVault(v, k); saltB = s; cryptoKey = k; sessionPass = f.p.value; state = normalize(d); start(); }
+    catch { $('#lErr').textContent = 'Incorrect passphrase. Please try again.'; btn.disabled = false; btn.textContent = 'Unlock'; f.p.select(); }
+  };
+  $('#resetLink').onclick = async e => { e.preventDefault(); state = state || DEFAULT_STATE(); if(await confirmBox('Erase the encrypted data on this device and start over?', 'Erase')){ localStorage.removeItem(KEY); location.reload(); } else state = null; };
+}
+async function start(){
+  applyTheme(state.settings.theme); $('#gate').hidden = true; $('#app').hidden = false; render();
+  if(navigator.storage?.persist) navigator.storage.persist().catch(()=>{});
+  if(HAS_FSA && cryptoKey){ try { syncHandle = await idbGet('syncHandle') || null; } catch {} if(syncHandle){ setSync('paused','Click Sync now'); syncNow(false); } }
+}
+
+(function boot(){
+  applyTheme('system');
+  if(IS_WEB){
+    for(const [rel, href] of [['manifest','manifest.webmanifest'],['apple-touch-icon','apple-touch-icon.png'],['icon','icon-192.png']]){ const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); }
+    if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline mode unavailable', e));
+  }
+  let raw = null; try { raw = localStorage.getItem(KEY); } catch { }
+  if(!raw) return showWelcome();
+  let v; try { v = JSON.parse(raw); } catch { return showWelcome(); }
+  if(v.enc) return HAS_CRYPTO ? showLock(v) : showGate('<h1>Encrypted data</h1><p>This browser cannot decrypt it. Open the file in a recent Chrome, Edge, Firefox or Safari.</p>');
+  state = normalize(v.data || {}); start();
+})();
+</script>
+</body>
+</html>
